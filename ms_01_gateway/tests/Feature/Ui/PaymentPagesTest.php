@@ -30,7 +30,7 @@ final class PaymentPagesTest extends UiTestCase
 
         Livewire::test(Payments::class)
             ->call('select', 'p1')->set('received', '50000')->call('payCash')
-            ->assertSee('Kembalian Rp 15.000');
+            ->assertDispatched('toast-show', $this->toast('Kembalian Rp 15.000'));
     }
 
     public function test_another_retails_payment_is_out_of_reach(): void

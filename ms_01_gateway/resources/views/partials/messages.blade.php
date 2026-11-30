@@ -1,5 +1,4 @@
-@if ($notice) <p class="msg ok" role="status">{{ $notice }}</p> @endif
-@if ($failure) <p class="msg bad" role="alert">{{ $failure }}</p> @endif
+{{-- Validation errors stay next to the form; other notifications are toasts (Page::rendering). --}}
 @if ($errors->any())
-    <div class="msg bad" role="alert">@foreach ($errors->all() as $error) <div>{{ $error }}</div> @endforeach</div>
+    <div class="alert alert-error alert-soft" role="alert"><div>@foreach ($errors->all() as $error) <div>{{ $error }}</div> @endforeach</div></div>
 @endif

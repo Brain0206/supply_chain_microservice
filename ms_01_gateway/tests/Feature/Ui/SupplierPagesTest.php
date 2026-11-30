@@ -27,7 +27,7 @@ final class SupplierPagesTest extends UiTestCase
         $this->fakeApi();
         $this->signIn('SUPPLIER_ADMIN', ['supplier_id' => 'sup-1']);
 
-        Livewire::test(Orders::class)->assertSee('PO-1')->call('act', 'o1', 'ship')->assertSee('Purchase order diperbarui.');
+        Livewire::test(Orders::class)->assertSee('PO-1')->call('act', 'o1', 'ship')->assertDispatched('toast-show', $this->toast('Purchase order diperbarui.'));
 
         Http::assertSent(fn (Request $request) => $request->method() === 'PATCH'
             && str_ends_with($request->url(), '/purchase-orders/o1/ship')

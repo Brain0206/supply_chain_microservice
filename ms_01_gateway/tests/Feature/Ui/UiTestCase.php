@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ui;
 
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -17,6 +18,13 @@ abstract class UiTestCase extends TestCase
         parent::setUp();
         config(['jwt.secret' => str_repeat('s', 64)]);
         Http::preventStrayRequests();
+    }
+
+    /** Matcher for assertDispatched('toast-show', ...). */
+    protected function toast(string $text, string $variant = 'success'): Closure
+    {
+        return fn (string $event, array $params): bool => str_contains($params['slots']['text'] ?? '', $text)
+            && ($params['dataset']['variant'] ?? null) === $variant;
     }
 
     /**

@@ -1,37 +1,39 @@
-<div>
-    <h1>Penjualan</h1>
+<div class="space-y-4">
+    <h1 class="text-xl font-bold sm:text-2xl">Penjualan</h1>
     @include('partials.messages')
-    <div class="card row">@include('partials.retail-select')</div>
+    <x-card><div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">@include('partials.retail-select')</div></x-card>
 
     @if ($selected)
-        <div class="card">
-            <h2>Transaksi {{ short_id($selected['id']) }} <span class="pill">{{ $selected['status'] }}</span></h2>
+        <x-card>
+            <h2 class="card-title flex-wrap text-base">Transaksi {{ short_id($selected['id']) }} <span class="badge badge-soft badge-primary">{{ $selected['status'] }}</span></h2>
             <p>Kasir {{ $selected['cashier_name'] }} &middot; {{ $selected['payment_method'] }} &middot; {{ $selected['created_at'] }}</p>
-            <table>
+            <x-table>
                 <thead><tr><th>Barang</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead>
-                <tbody>@foreach ($selected['items'] as $item) <tr><td>{{ $item['name'] }}</td><td>{{ $item['quantity'] }}</td><td>{{ rp($item['unit_price']) }}</td><td>{{ rp($item['line_total']) }}</td></tr> @endforeach</tbody>
-            </table>
-        </div>
+                <tbody>@foreach ($selected['items'] as $item) <tr><td data-label="Barang">{{ $item['name'] }}</td><td data-label="Jumlah">{{ $item['quantity'] }}</td><td data-label="Harga">{{ rp($item['unit_price']) }}</td><td data-label="Subtotal">{{ rp($item['line_total']) }}</td></tr> @endforeach</tbody>
+            </x-table>
+        </x-card>
     @endif
 
-    <div class="card">
-        <table>
+    <x-card>
+        <x-table>
             <thead><tr><th>Waktu</th><th>Retail</th><th>Total</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @forelse ($sales as $sale)
                     <tr wire:key="sale-{{ $sale['id'] }}">
-                        <td>{{ $sale['created_at'] }}</td><td>{{ $sale['retail_name'] }}</td><td>{{ rp($sale['total']) }}</td>
-                        <td><span class="pill">{{ $sale['status'] }}</span></td>
-                        <td class="actions">
-                            <button class="small secondary" wire:click="select('{{ $sale['id'] }}')">Detail</button>
-                            @if ($canChange && $sale['status'] === 'PENDING') <button class="small" wire:click="pay('{{ $sale['id'] }}')">Bayar</button> @endif
-                            @if ($canChange && $sale['status'] !== 'CANCELLED') <button class="small danger" wire:click="cancel('{{ $sale['id'] }}')" wire:confirm="Batalkan transaksi ini?">Batalkan</button> @endif
+                        <td data-label="Waktu">{{ $sale['created_at'] }}</td><td data-label="Retail">{{ $sale['retail_name'] }}</td><td data-label="Total">{{ rp($sale['total']) }}</td>
+                        <td data-label="Status"><span class="badge badge-soft badge-primary">{{ $sale['status'] }}</span></td>
+                        <td>
+                            <div class="flex gap-1">
+                            <button class="btn btn-sm" wire:click="select('{{ $sale['id'] }}')">Detail</button>
+                            @if ($canChange && $sale['status'] === 'PENDING') <button class="btn btn-sm btn-primary" wire:click="pay('{{ $sale['id'] }}')">Bayar</button> @endif
+                            @if ($canChange && $sale['status'] !== 'CANCELLED') <button class="btn btn-sm btn-error" wire:click="cancel('{{ $sale['id'] }}')" data-confirm="Batalkan transaksi ini?">Batalkan</button> @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="muted">Belum ada transaksi.</td></tr>
+                    <tr><td colspan="5" class="text-center text-base-content/60">Belum ada transaksi.</td></tr>
                 @endforelse
             </tbody>
-        </table>
-    </div>
+        </x-table>
+    </x-card>
 </div>

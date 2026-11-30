@@ -1,0 +1,57 @@
+@import 'tailwindcss' source(none);
+@import './toast.css';
+@source '../views';
+@source '../../vendor/livewire/flux/stubs/resources/views/flux/toast';
+
+/* Flux styles its dark mode with `dark:`; follow the daisyUI theme instead of the OS. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@plugin 'daisyui' {
+    themes: light --default, dark --prefersdark;
+}
+
+/* Below md every table row becomes a card, with the column name beside each value. */
+@media (width < 48rem) {
+    .table-cards,
+    .table-cards tbody,
+    .table-cards tr {
+        display: block;
+    }
+
+    .table-cards thead {
+        display: none;
+    }
+
+    .table-cards tbody tr {
+        margin-bottom: 0.75rem;
+        padding: 0.25rem 0;
+        border: 1px solid var(--color-base-300);
+        border-radius: var(--radius-box);
+    }
+
+    .table-cards td {
+        display: flow-root;
+        overflow-wrap: anywhere;
+    }
+
+    .table-cards td:not([data-label]):not([colspan]):not(:has(button)) {
+        display: none;
+    }
+
+    .table-cards td[data-label] {
+        text-align: right;
+    }
+
+    .table-cards td[data-label]::before {
+        content: attr(data-label);
+        float: left;
+        margin-right: 1rem;
+        font-weight: 600;
+        opacity: 0.6;
+    }
+
+    .table-cards td > .flex {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}

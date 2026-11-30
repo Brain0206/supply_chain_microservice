@@ -33,7 +33,7 @@ Skrip di folder `scripts/` tersedia untuk Linux/macOS (`.sh`) dan Windows (`.ps1
 | PHP 8.3+ (diuji 8.6) dengan `pdo_sqlite`, `curl` | Gateway, Warehouse, Supplier |
 | [Pun](https://punphp.com/docs) (Linux/macOS) | dependency PHP, menjalankan skrip `composer.json`, format, analisis |
 | [Composer](https://getcomposer.org) (hanya Windows) | pengganti Pun, karena Pun belum tersedia untuk Windows |
-| [Bun](https://bun.sh) 1.4+ | Commodity, Payment, Retail |
+| [Bun](https://bun.sh) 1.4+ | Commodity, Payment, Retail, aset UI Gateway |
 | [uv](https://docs.astral.sh/uv/) (Python 3.12+) | Distribution |
 | `openssl`, `curl` (Linux/macOS) | membuat token, pemeriksaan |
 
@@ -60,7 +60,7 @@ Windows (PowerShell, dari folder utama repositori):
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 ```
 
-Skrip ini memasang dependency, membuat file `.env` yang belum ada (nilai yang sudah diisi tidak ditimpa), membuat kunci dan token, menyalin `JWT_SECRET` ke Commodity, menjalankan migrasi dan seeder Gateway, serta membuat database SQLite berisi data contoh. Tidak ada server database yang perlu disiapkan. `scripts/setup.sh --fresh` (Windows: `scripts\setup.ps1 -Fresh`) mengulang database service ms_02 sampai ms_07 dari awal; database Gateway (`ms_01_gateway/database/gateway.sqlite`, berisi user) tidak dihapus. Untuk mengulangnya: jalankan `pun composer run db-fresh` di folder `ms_01_gateway` (Windows tanpa Pun: `composer run db-fresh`).
+Skrip ini memasang dependency, membuat file `.env` yang belum ada (nilai yang sudah diisi tidak ditimpa), membuat kunci dan token, menyalin `JWT_SECRET` ke Commodity, membangun aset UI Gateway, menjalankan migrasi dan seeder Gateway, serta membuat database SQLite berisi data contoh. Tidak ada server database yang perlu disiapkan. `scripts/setup.sh --fresh` (Windows: `scripts\setup.ps1 -Fresh`) mengulang database service ms_02 sampai ms_07 dari awal; database Gateway (`ms_01_gateway/database/gateway.sqlite`, berisi user) tidak dihapus. Untuk mengulangnya: jalankan `pun composer run db-fresh` di folder `ms_01_gateway` (Windows tanpa Pun: `composer run db-fresh`).
 
 ### 3. Jalankan
 

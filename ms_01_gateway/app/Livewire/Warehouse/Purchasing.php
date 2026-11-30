@@ -51,7 +51,7 @@ class Purchasing extends Page
             'warehouse_id' => $this->warehouse(),
             'items' => collect($this->items)->map(fn ($qty, $id) => ['product_id' => (string) $id, 'quantity' => (int) $qty])->values()->all(),
         ]), 'Purchase request dibuat.')) {
-            $this->reset('supplierId', 'items');
+            $this->closeForm();
         }
     }
 
@@ -62,9 +62,16 @@ class Purchasing extends Page
         if ($request === null) {
             return;
         }
+        $this->resetValidation();
         $this->receivingId = $id;
         $this->received = collect($request['items'])
             ->mapWithKeys(fn ($item) => [$item['product_id'] => $item['quantity'] - $item['received_quantity']])->all();
+    }
+
+    public function closeReceipt(): void
+    {
+        $this->reset('receivingId', 'received');
+        $this->resetValidation();
     }
 
     public function receive(): void
@@ -82,7 +89,7 @@ class Purchasing extends Page
             'po_id' => $request['po_id'] ?? $request['id'],
             'items' => $items,
         ]), 'Penerimaan barang dicatat.')) {
-            $this->reset('receivingId', 'received');
+            $this->closeReceipt();
         }
     }
 
@@ -95,6 +102,11 @@ class Purchasing extends Page
             ))] + $request)
             ->filter(fn ($request) => $request['items'] !== [])
             ->values()->all();
+    }
+
+    protected function formFields(): array
+    {
+        return ['supplierId', 'productId', 'quantity', 'items'];
     }
 
     public function render()

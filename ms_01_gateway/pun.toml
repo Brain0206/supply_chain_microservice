@@ -31,4 +31,4 @@ version = "8.6"
 
 [[analyse.ignore]]
 raw-message = "This view is not used in the project."
-paths = ["resources/views/layouts/app.blade.php"]
+paths = ["resources/views/layouts/app.blade.php", "resources/views/components/*.blade.php"]

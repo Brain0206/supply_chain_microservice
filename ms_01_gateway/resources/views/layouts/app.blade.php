@@ -5,80 +5,119 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Supply Chain</title>
-    <style>
-        :root { --bg: #f4f5f7; --card: #fff; --line: #dde1e7; --text: #1d2430; --muted: #697386; --accent: #2457d6; --bad: #b42318; --ok: #067647; }
-        * { box-sizing: border-box; }
-        body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
-        header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .7rem 1.2rem; background: var(--card); border-bottom: 1px solid var(--line); }
-        header nav { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1; }
-        header nav a { padding: .3rem .7rem; border-radius: 6px; color: var(--text); text-decoration: none; }
-        header nav a.active { background: var(--accent); color: #fff; }
-        header form { display: flex; gap: .6rem; align-items: center; margin: 0; }
-        header.sub { padding: .35rem 1.2rem; }
-        main { max-width: 1100px; margin: 0 auto; padding: 1.2rem; }
-        h1 { font-size: 1.35rem; margin: 0 0 .8rem; }
-        h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
-        .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; overflow-x: auto; }
-        .login { max-width: 360px; margin: 3rem auto; }
-        .login label, .login button { display: block; width: 100%; margin-bottom: .7rem; }
-        .row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: flex-end; }
-        .stats { display: flex; flex-wrap: wrap; gap: 1rem; }
-        .stats .card { flex: 1; min-width: 150px; }
-        .stats strong { display: block; font-size: 1.3rem; }
-        label { font-size: .85rem; color: var(--muted); }
-        input, select, textarea { display: block; width: 100%; padding: .4rem .55rem; font: inherit; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 6px; }
-        input[type=checkbox] { display: inline; width: auto; }
-        button { padding: .42rem .8rem; font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
-        button.secondary { background: #e8ebf0; color: var(--text); }
-        button.danger { background: var(--bad); }
-        button.small { padding: .2rem .55rem; font-size: .85rem; }
-        button:disabled { opacity: .6; cursor: wait; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-        th { font-size: .8rem; text-transform: uppercase; color: var(--muted); }
-        td.actions { display: flex; flex-wrap: wrap; gap: .3rem; }
-        .muted { color: var(--muted); }
-        .pill { display: inline-block; padding: 0 .5rem; border-radius: 99px; background: #e8ebf0; font-size: .8rem; }
-        .msg { padding: .55rem .8rem; border-radius: 8px; }
-        .msg.ok { background: #e6f6ee; color: var(--ok); }
-        .msg.bad { background: #fdecea; color: var(--bad); }
-    </style>
+    {{-- Runs before the first paint so a saved theme does not flash. --}}
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const saved = localStorage.getItem('theme');
+            root.dataset.theme = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('[data-theme-toggle]').forEach((box) => box.checked = root.dataset.theme === 'dark');
+            });
+
+            // Sidebar button: on wide screens it hides or restores the fixed sidebar, below that it slides the drawer.
+            const desktop = matchMedia('(min-width: 64rem)');
+            const syncSidebar = () => {
+                const drawer = document.querySelector('.drawer');
+                const button = document.querySelector('[data-drawer-toggle]');
+                if (! drawer || ! button) return;
+                const open = desktop.matches ? drawer.classList.contains('lg:drawer-open') : document.getElementById('nav-drawer').checked;
+                button.setAttribute('aria-expanded', open);
+            };
+            document.addEventListener('DOMContentLoaded', syncSidebar);
+            desktop.addEventListener('change', syncSidebar);
+            document.addEventListener('click', (event) => {
+                if (! event.target.closest('[data-drawer-toggle]')) return;
+                const box = document.getElementById('nav-drawer');
+                if (desktop.matches) {
+                    const open = document.querySelector('.drawer').classList.toggle('lg:drawer-open');
+                    localStorage.setItem('sidebar', open ? 'open' : 'closed');
+                    box.checked = false;
+                } else {
+                    box.checked = ! box.checked;
+                }
+                syncSidebar();
+            });
+            document.addEventListener('change', (event) => {
+                if (event.target.id === 'nav-drawer') syncSidebar();
+                if (! event.target.matches('[data-theme-toggle]')) return;
+                root.dataset.theme = event.target.checked ? 'dark' : 'light';
+                localStorage.setItem('theme', root.dataset.theme);
+            });
+        })();
+    </script>
+    @vite('resources/css/app.css')
     @livewireStyles
 </head>
-<body>
+<body class="min-h-screen bg-base-200">
     @php($viewer = app(\App\Support\Ui\Viewer::class))
     @if ($viewer->check())
-        <header>
-            <strong>Supply Chain</strong>
-            <nav>
-                @foreach (config('ui.nav') as $service => $section)
-                    @php($first = collect($section['pages'])->first(fn ($page) => $viewer->is(...$page[2])))
-                    @if ($first)
-                        <a href="{{ route($first[0]) }}" @class(['active' => request()->routeIs($service.'.*')])>{{ $section['label'] }}</a>
-                    @endif
-                @endforeach
-            </nav>
-            <form method="post" action="{{ route('logout') }}">
-                @csrf
-                <span class="muted">{{ $viewer->username() }} ({{ $viewer->role() }})</span>
-                <button type="submit" class="secondary small">Keluar</button>
-            </form>
-        </header>
-        @foreach (config('ui.nav') as $service => $section)
-            @if (request()->routeIs($service.'.*'))
-                <header class="sub">
-                    <nav>
-                        @foreach ($section['pages'] as [$route, $label, $roles])
-                            @if ($viewer->is(...$roles))
-                                <a href="{{ route($route) }}" @class(['active' => request()->routeIs($route)])>{{ $label }}</a>
-                            @endif
-                        @endforeach
-                    </nav>
+        {{-- Right-hand sidebar: open by default from lg up, slides in on smaller screens. --}}
+        <div class="drawer drawer-end lg:drawer-open">
+            <script>
+                if (localStorage.getItem('sidebar') === 'closed') document.currentScript.parentElement.classList.remove('lg:drawer-open');
+            </script>
+            <input id="nav-drawer" type="checkbox" class="drawer-toggle" aria-label="Menu navigasi">
+
+            <div class="drawer-content min-w-0">
+                <header class="navbar sticky top-0 z-30 gap-2 border-b border-base-300 bg-base-100">
+                    <span class="flex-1 px-2 text-lg font-bold">Supply Chain</span>
+                    @include('partials.theme-swap')
+                    <button type="button" class="btn btn-ghost btn-square" data-drawer-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Tampilkan atau sembunyikan menu">
+                        <svg class="size-6 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
                 </header>
-            @endif
-        @endforeach
+                <main class="mx-auto w-full max-w-6xl p-3 sm:p-6">{{ $slot }}</main>
+            </div>
+
+            <div class="drawer-side z-40">
+                <label for="nav-drawer" class="drawer-overlay" aria-label="Tutup menu"></label>
+                <aside id="sidebar" class="flex min-h-full w-72 max-w-[85vw] flex-col border-l border-base-300 bg-base-100">
+                    <div class="border-b border-base-300 p-4">
+                        <div class="font-semibold break-all">{{ $viewer->username() }}</div>
+                        <div class="badge badge-soft badge-primary badge-sm mt-1">{{ $viewer->role() }}</div>
+                    </div>
+                    <nav class="flex-1">
+                        <ul class="menu w-full">
+                            @foreach (config('ui.nav') as $service => $section)
+                                @php($pages = collect($section['pages'])->filter(fn ($page) => $viewer->is(...$page[2])))
+                                @if ($pages->isNotEmpty())
+                                    <li>
+                                        <details @if (request()->routeIs($service.'.*')) open @endif>
+                                            <summary class="font-semibold">{{ $section['label'] }}</summary>
+                                            <ul>
+                                                @foreach ($pages as [$route, $label])
+                                                    <li>
+                                                        <a href="{{ route($route) }}" @class(['menu-active' => request()->routeIs($route)]) @if (request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </details>
+                                    </li>
+                                @endif
+                            @endforeach
+                        </ul>
+                    </nav>
+                    <form method="post" action="{{ route('logout') }}" class="border-t border-base-300 p-4">
+                        @csrf
+                        <button type="submit" class="btn btn-outline btn-block">Keluar</button>
+                    </form>
+                </aside>
+            </div>
+        </div>
+    @else
+        <div class="flex justify-end p-2">@include('partials.theme-swap')</div>
+        <main class="mx-auto w-full max-w-sm p-3">{{ $slot }}</main>
     @endif
-    <main>{{ $slot }}</main>
+    @include('partials.confirm-dialog')
+    @persist('toast')
+        <flux:toast.group position="top start">
+            <flux:toast position="top start" />
+        </flux:toast.group>
+    @endpersist
     @livewireScripts
+    @fluxScripts
 </body>
 </html>

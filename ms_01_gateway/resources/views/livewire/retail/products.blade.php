@@ -1,27 +1,38 @@
-<div>
-    <h1>Kelola Produk</h1>
+<div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-bold sm:text-2xl">Kelola Produk</h1>
+        <button type="button" class="btn btn-primary" wire:click="openForm">Tambah produk</button>
+    </div>
     @include('partials.messages')
-    <form class="card row" wire:submit="save">
-        <label>SKU <input wire:model="form.sku"></label>
-        <label>Nama <input wire:model="form.name"></label>
-        <label>Satuan <input wire:model="form.unit"></label>
-        <label>Harga jual <input type="number" step="0.01" min="0" wire:model="form.selling_price"></label>
-        <label>Harga modal <input type="number" step="0.01" min="0" wire:model="form.cost_price"></label>
-        <button type="submit">{{ $editingId ? 'Simpan perubahan' : 'Tambah produk' }}</button>
-        @if ($editingId) <button type="button" class="secondary" wire:click="cancelEdit">Batal</button> @endif
-    </form>
-    <div class="card">
-        <table>
+    <x-card>
+        <x-table>
             <thead><tr><th>SKU</th><th>Produk</th><th>Satuan</th><th>Harga jual</th><th>Harga modal</th><th></th></tr></thead>
             <tbody>
                 @foreach ($products as $product)
                     <tr wire:key="product-{{ $product['id'] }}">
-                        <td>{{ $product['sku'] }}</td><td>{{ $product['name'] }}</td><td>{{ $product['unit'] }}</td>
-                        <td>{{ rp($product['selling_price']) }}</td><td>{{ rp($product['cost_price']) }}</td>
-                        <td><button class="small secondary" wire:click="edit('{{ $product['id'] }}')">Ubah</button></td>
+                        <td data-label="SKU">{{ $product['sku'] }}</td><td data-label="Produk">{{ $product['name'] }}</td><td data-label="Satuan">{{ $product['unit'] }}</td>
+                        <td data-label="Harga jual">{{ rp($product['selling_price']) }}</td><td data-label="Harga modal">{{ rp($product['cost_price']) }}</td>
+                        <td><button class="btn btn-sm" wire:click="edit('{{ $product['id'] }}')">Ubah</button></td>
                     </tr>
                 @endforeach
             </tbody>
-        </table>
-    </div>
+        </x-table>
+    </x-card>
+
+    @if ($showForm)
+        <x-modal :title="$editingId ? 'Ubah produk' : 'Tambah produk'" wire:key="form-modal">
+            @include('partials.messages')
+            <form class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2" wire:submit="save">
+                <x-field label="SKU"> <input class="input w-full" wire:model="form.sku"></x-field>
+                <x-field label="Nama"> <input class="input w-full" wire:model="form.name"></x-field>
+                <x-field label="Satuan"> <input class="input w-full" wire:model="form.unit"></x-field>
+                <x-field label="Harga jual"> <input class="input w-full" type="number" step="0.01" min="0" wire:model="form.selling_price"></x-field>
+                <x-field label="Harga modal"> <input class="input w-full" type="number" step="0.01" min="0" wire:model="form.cost_price"></x-field>
+                <div class="modal-action col-span-full">
+                    <button type="button" class="btn" wire:click="closeForm">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 </div>

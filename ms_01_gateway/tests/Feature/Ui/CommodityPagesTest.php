@@ -34,7 +34,7 @@ final class CommodityPagesTest extends UiTestCase
             ->assertSee('Kopi Hitam')
             ->set('form', ['sku' => 'A', 'name' => 'B', 'category_id' => 'k1', 'unit' => 'pcs', 'cost_price' => '1', 'selling_price' => '2', 'image_url' => ''])
             ->call('save')
-            ->assertSee('Barang disimpan.');
+            ->assertDispatched('toast-show', $this->toast('Barang disimpan.'));
 
         Http::assertSent(fn (Request $request) => $request->method() === 'POST'
             && $request['sku'] === 'A'
@@ -64,6 +64,6 @@ final class CommodityPagesTest extends UiTestCase
         Http::fake(['*' => Http::response(['message' => 'Server sedang bermasalah'], 500)]);
         $this->signIn('OWNER');
 
-        Livewire::test(Categories::class)->assertSee('Server sedang bermasalah');
+        Livewire::test(Categories::class)->assertDispatched('toast-show', $this->toast('Server sedang bermasalah', 'danger'));
     }
 }

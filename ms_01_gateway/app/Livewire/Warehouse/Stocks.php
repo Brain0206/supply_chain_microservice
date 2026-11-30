@@ -41,8 +41,13 @@ class Stocks extends Page
             $data['reason'] = $this->reason;
         }
         if ($this->attempt(fn () => $this->api()->post('stocks/adjustments', $data), 'Penyesuaian stok disimpan.')) {
-            $this->reset('productId', 'delta', 'minStock', 'reason');
+            $this->closeForm();
         }
+    }
+
+    protected function formFields(): array
+    {
+        return ['productId', 'delta', 'minStock', 'reason'];
     }
 
     public function render()

@@ -44,14 +44,11 @@ class Items extends Page
             return;
         }
         $this->editingId = $id;
+        $this->resetValidation();
+        $this->showForm = true;
         foreach (array_keys(self::EMPTY_FORM) as $field) {
             $this->form[$field] = (string) ($item[$field] ?? '');
         }
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset('editingId', 'form');
     }
 
     public function save(): void
@@ -77,7 +74,7 @@ class Items extends Page
             'Barang disimpan.',
         );
         if ($saved) {
-            $this->cancelEdit();
+            $this->closeForm();
         }
     }
 
@@ -91,6 +88,11 @@ class Items extends Page
     {
         $this->allow('OWNER');
         $this->historyId = $id;
+    }
+
+    protected function formFields(): array
+    {
+        return ['editingId', 'form'];
     }
 
     public function render()

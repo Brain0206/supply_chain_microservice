@@ -20,11 +20,8 @@ class Categories extends Page
     {
         $this->allow('OWNER');
         [$this->editingId, $this->name] = [$id, $name];
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset('editingId', 'name');
+        $this->resetValidation();
+        $this->showForm = true;
     }
 
     public function save(): void
@@ -39,7 +36,7 @@ class Categories extends Page
             'Kategori disimpan.',
         );
         if ($saved) {
-            $this->cancelEdit();
+            $this->closeForm();
         }
     }
 
@@ -47,6 +44,11 @@ class Categories extends Page
     {
         $this->allow('OWNER');
         $this->attempt(fn () => $this->api()->delete('categories/'.rawurlencode($id)), 'Kategori dihapus.');
+    }
+
+    protected function formFields(): array
+    {
+        return ['editingId', 'name'];
     }
 
     public function render()

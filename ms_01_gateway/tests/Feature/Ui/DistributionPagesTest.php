@@ -31,7 +31,7 @@ final class DistributionPagesTest extends UiTestCase
 
         Livewire::test(Shipments::class)->assertDontSee('K-other')
             ->call('select', 's1')->assertSee('Tandai SHIPPED')
-            ->call('move', 'SHIPPED')->assertSee('Status diperbarui.');
+            ->call('move', 'SHIPPED')->assertDispatched('toast-show', $this->toast('Status diperbarui.'));
 
         Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request['status'] === 'SHIPPED');
     }

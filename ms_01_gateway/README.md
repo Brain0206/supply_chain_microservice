@@ -8,6 +8,7 @@ All PHP files use `declare(strict_types=1);`. Dependencies, formatting and analy
 
 ```
 pun install --ignore-platform-req=php   # lcobucci/jwt does not declare PHP 8.6 yet
+bun install && bun run build            # UI assets (Tailwind + daisyUI); `bun run dev` while editing
 cp .env.example .env && php artisan key:generate && php artisan jwt:secret
 # set OWNER_PASSWORD, UPSTREAM_* in .env
 php artisan migrate --seed      # creates database/gateway.sqlite; roles, permissions, initial OWNER
@@ -17,7 +18,7 @@ pun composer run test           # SQLite in-memory
 
 ## Web UI
 
-Served at `/` (session login with the same users as the API). Pages are Livewire components in `app/Livewire/<Service>/`; menu and per-page roles are in `config/ui.php`. Each page calls its service at `UPSTREAM_*` directly (not through the proxy). Warehouse and supplier tokens come from `WAREHOUSE_*_TOKEN` / `SUPPLIER_*_TOKEN` in `.env`, filled by `../scripts/setup.sh`; commodity receives a JWT for the signed-in user. Run the whole system as described in the [root README](../README.md).
+Served at `/` (session login with the same users as the API). Styled with [daisyUI](https://daisyui.com): right-hand drawer sidebar (the navbar button toggles it; open by default from 1024px) and a light/dark swap saved in the browser; shared parts are in `resources/views/components/`. Below 768px tables show as cards (`x-table` plus a `data-label` on every `td`). Add/edit forms are modals (`x-modal`, opened by `Page::openForm()`), and any element with `data-confirm="..."` asks for confirmation before its `wire:click` runs. Notifications are [Flux](https://fluxui.dev/components/toast) toasts at the top left: set `$this->notice` or `$this->failure` and `Page::rendering()` sends them; validation errors stay beside the form. Pages are Livewire components in `app/Livewire/<Service>/`; menu and per-page roles are in `config/ui.php`. Each page calls its service at `UPSTREAM_*` directly (not through the proxy). Warehouse and supplier tokens come from `WAREHOUSE_*_TOKEN` / `SUPPLIER_*_TOKEN` in `.env`, filled by `../scripts/setup.sh`; commodity receives a JWT for the signed-in user. Run the whole system as described in the [root README](../README.md).
 
 ## Behaviour
 

@@ -8,6 +8,7 @@ use App\Support\Ui\Api;
 use App\Support\Ui\ApiError;
 use App\Support\Ui\Viewer;
 use Closure;
+use Flux\Flux;
 use Livewire\Component;
 
 /** Base for every page behind the login. */
@@ -19,9 +20,13 @@ abstract class Page extends Component
     /** Key in config/ui.php of the service this page talks to. */
     public const SERVICE = '';
 
-    public ?string $notice = null;
+    /** Outcome of this request, shown as toasts. */
+    protected ?string $notice = null;
 
-    public ?string $failure = null;
+    protected ?string $failure = null;
+
+    /** Whether the add/edit modal is open. */
+    public bool $showForm = false;
 
     /** Runs on the first render and on every Livewire action, so access cannot be skipped. */
     public function boot(): void
@@ -33,6 +38,39 @@ abstract class Page extends Component
 
         abort_unless($this->auth()->is(...static::ROLES), 403, 'Peran Anda tidak memiliki akses ke halaman ini.');
         $this->notice = $this->failure = null;
+    }
+
+    /** Runs after render(), so failures from fetch() are included. */
+    public function rendering(): void
+    {
+        if ($this->notice) {
+            Flux::toast(text: $this->notice, variant: 'success');
+        }
+        if ($this->failure) {
+            Flux::toast(text: $this->failure, duration: 10000, variant: 'danger');
+        }
+    }
+
+    public function openForm(): void
+    {
+        $this->closeForm();
+        $this->showForm = true;
+    }
+
+    public function closeForm(): void
+    {
+        $this->reset('showForm', ...$this->formFields());
+        $this->resetValidation();
+    }
+
+    /**
+     * Properties the modal form edits, cleared when it opens and closes.
+     *
+     * @return list<string>
+     */
+    protected function formFields(): array
+    {
+        return [];
     }
 
     protected function auth(): Viewer

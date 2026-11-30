@@ -57,7 +57,7 @@ class Restock extends Page
             'note' => $this->note !== '' ? $this->note : null,
             'items' => collect($this->items)->map(fn ($qty, $id) => ['commodity_id' => (string) $id, 'quantity' => (int) $qty])->values()->all(),
         ]), 'Permintaan restock dikirim.')) {
-            $this->reset('items', 'note');
+            $this->closeForm();
         }
     }
 
@@ -68,6 +68,11 @@ class Restock extends Page
             $this->allow(...(self::STEPS[$record['status']][$status] ?? []));
             $this->api()->post('restock-requests/'.rawurlencode($id).'/status', ['status' => $status]);
         }, 'Status diperbarui.');
+    }
+
+    protected function formFields(): array
+    {
+        return ['commodityId', 'quantity', 'items', 'note'];
     }
 
     public function render()

@@ -49,7 +49,7 @@ class Payments extends Page
         }, 'Pembayaran dibuat.');
 
         if ($created) {
-            $this->reset('saleId', 'amount');
+            $this->closeForm();
         }
     }
 
@@ -131,6 +131,11 @@ class Payments extends Page
     private function selected(array $payments): ?array
     {
         return collect($payments)->firstWhere('id', $this->selectedId);
+    }
+
+    protected function formFields(): array
+    {
+        return ['saleId', 'method', 'amount'];
     }
 
     public function render()

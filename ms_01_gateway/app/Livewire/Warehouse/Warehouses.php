@@ -23,16 +23,13 @@ class Warehouses extends Page
         $warehouse = $this->fetch(fn () => $this->api()->get('warehouses/'.rawurlencode($id)), null);
         if ($warehouse !== null) {
             $this->editingId = $id;
+            $this->resetValidation();
+            $this->showForm = true;
             $this->form = [
                 'code' => $warehouse['code'], 'name' => $warehouse['name'],
                 'address' => (string) $warehouse['address'], 'is_active' => (bool) $warehouse['is_active'],
             ];
         }
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset('editingId', 'form');
     }
 
     public function save(): void
@@ -44,7 +41,7 @@ class Warehouses extends Page
         if ($this->attempt(fn () => $this->editingId
             ? $this->api()->patch('warehouses/'.rawurlencode($this->editingId), $data + ['is_active' => (bool) $this->form['is_active']])
             : $this->api()->post('warehouses', $data), 'Gudang disimpan.')) {
-            $this->cancelEdit();
+            $this->closeForm();
         }
     }
 
@@ -52,6 +49,11 @@ class Warehouses extends Page
     {
         $this->allow('OWNER');
         $this->attempt(fn () => $this->api()->delete('warehouses/'.rawurlencode($id)), 'Gudang dihapus.');
+    }
+
+    protected function formFields(): array
+    {
+        return ['editingId', 'form'];
     }
 
     public function render()

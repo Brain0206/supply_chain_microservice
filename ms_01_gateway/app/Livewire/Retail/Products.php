@@ -23,15 +23,12 @@ class Products extends Page
         $product = collect($this->products())->firstWhere('id', $id);
         if ($product !== null) {
             $this->editingId = $id;
+            $this->resetValidation();
+            $this->showForm = true;
             foreach (array_keys(self::EMPTY_FORM) as $field) {
                 $this->form[$field] = (string) $product[$field];
             }
         }
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset('editingId', 'form');
     }
 
     public function save(): void
@@ -45,13 +42,18 @@ class Products extends Page
         if ($this->attempt(fn () => $this->editingId
             ? $this->api()->put('commodities/'.rawurlencode($this->editingId), $this->form)
             : $this->api()->post('commodities', $this->form), 'Produk disimpan.')) {
-            $this->cancelEdit();
+            $this->closeForm();
         }
     }
 
     private function products(): array
     {
         return $this->fetch(fn () => $this->api()->get('commodities')['data']);
+    }
+
+    protected function formFields(): array
+    {
+        return ['editingId', 'form'];
     }
 
     public function render()

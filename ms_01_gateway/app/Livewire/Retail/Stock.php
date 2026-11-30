@@ -30,8 +30,13 @@ class Stock extends Page
             $data['min_stock'] = (int) $this->minStock;
         }
         if ($this->attempt(fn () => $this->api()->post('stocks', $data), 'Stok disimpan.')) {
-            $this->reset('commodityId', 'quantity', 'minStock');
+            $this->closeForm();
         }
+    }
+
+    protected function formFields(): array
+    {
+        return ['commodityId', 'quantity', 'minStock'];
     }
 
     public function render()

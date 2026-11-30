@@ -5,6 +5,12 @@ declare(strict_types=1);
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
+// `composer run serve` makes this file the router of PHP's built-in server, which
+// must be told to send existing files (the built CSS, favicon) itself.
+if (PHP_SAPI === 'cli-server' && is_file(__DIR__.rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)))) {
+    return false;
+}
+
 define('LARAVEL_START', microtime(true));
 
 // Determine if the application is in maintenance mode...

@@ -40,6 +40,8 @@ echo "== gateway"
 cd "$ROOT/ms_01_gateway"
 # lcobucci/jwt does not yet declare support for PHP 8.6.
 pun install --ignore-platform-req=php
+bun install --frozen-lockfile
+bun run build
 ensure_env .
 env_default .env DEMO_PASSWORD 'Demo-123!'
 [ -n "$(env_get .env OWNER_PASSWORD)" ] || env_set .env OWNER_PASSWORD 'ChangeMe-123!'

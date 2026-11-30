@@ -35,7 +35,7 @@ final class RetailPagesTest extends UiTestCase
             ->set('commodityId', 'c1')->set('quantity', 2)->call('add')
             ->assertSee('Rp 30.000')
             ->call('checkout')
-            ->assertSee('Transaksi tersimpan');
+            ->assertDispatched('toast-show', $this->toast('Transaksi tersimpan'));
 
         Http::assertSent(fn (Request $request) => $request->method() === 'POST'
             && $request['retail_id'] === 'r1'
@@ -48,7 +48,7 @@ final class RetailPagesTest extends UiTestCase
         $this->signIn('CASHIER', ['retail_id' => 'r1']);
 
         Livewire::test(Pos::class)->set('commodityId', 'c1')->set('quantity', 6)->call('add')
-            ->assertSee('Stok tidak cukup')->assertSet('cart', []);
+            ->assertDispatched('toast-show', $this->toast('Stok tidak cukup', 'danger'))->assertSet('cart', []);
     }
 
     public function test_cashier_cannot_cancel_another_retails_sale(): void
@@ -68,6 +68,6 @@ final class RetailPagesTest extends UiTestCase
         Livewire::test(Restock::class)->call('move', 'q1', 'APPROVED')->assertForbidden();
 
         $this->signIn('WAREHOUSE_MANAGER');
-        Livewire::test(Restock::class)->call('move', 'q1', 'APPROVED')->assertSee('Status diperbarui.');
+        Livewire::test(Restock::class)->call('move', 'q1', 'APPROVED')->assertDispatched('toast-show', $this->toast('Status diperbarui.'));
     }
 }

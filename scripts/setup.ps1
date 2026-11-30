@@ -67,6 +67,8 @@ try {
     Set-Location (Join-Path $Root 'ms_01_gateway')
     # lcobucci/jwt does not yet declare support for PHP 8.6.
     Invoke-Checked $PhpTool @('install', '--ignore-platform-req=php')
+    Invoke-Checked 'bun' @('install', '--frozen-lockfile')
+    Invoke-Checked 'bun' @('run', 'build')
     Initialize-Env
     Set-EnvDefault '.env' 'DEMO_PASSWORD' 'Demo-123!'
     Set-EnvDefault '.env' 'OWNER_PASSWORD' 'ChangeMe-123!'

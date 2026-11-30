@@ -23,16 +23,13 @@ class Suppliers extends Page
         $supplier = $this->fetch(fn () => $this->api()->get('suppliers/'.rawurlencode($id)), null);
         if ($supplier !== null) {
             $this->editingId = $id;
+            $this->resetValidation();
+            $this->showForm = true;
             $this->form = [
                 'code' => $supplier['code'], 'name' => $supplier['name'], 'contact' => (string) $supplier['contact'],
                 'address' => (string) $supplier['address'], 'is_active' => (bool) $supplier['is_active'],
             ];
         }
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset('editingId', 'form');
     }
 
     public function save(): void
@@ -47,7 +44,7 @@ class Suppliers extends Page
         if ($this->attempt(fn () => $this->editingId
             ? $this->api()->patch('suppliers/'.rawurlencode($this->editingId), $data)
             : $this->api()->post('suppliers', $data), 'Supplier disimpan.')) {
-            $this->cancelEdit();
+            $this->closeForm();
         }
     }
 
@@ -55,6 +52,11 @@ class Suppliers extends Page
     {
         $this->allow('OWNER');
         $this->attempt(fn () => $this->api()->delete('suppliers/'.rawurlencode($id)), 'Supplier dihapus.');
+    }
+
+    protected function formFields(): array
+    {
+        return ['editingId', 'form'];
     }
 
     public function render()

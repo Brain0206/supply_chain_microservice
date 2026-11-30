@@ -26,15 +26,12 @@ class Products extends Page
         $product = $this->fetch(fn () => $this->api()->get('supplier-products/'.rawurlencode($id)), null);
         if ($product !== null) {
             $this->editingId = $id;
+            $this->resetValidation();
+            $this->showForm = true;
             foreach (array_keys(self::EMPTY_FORM) as $field) {
                 $this->form[$field] = (string) $product[$field];
             }
         }
-    }
-
-    public function cancelEdit(): void
-    {
-        $this->reset('editingId', 'form');
     }
 
     public function save(): void
@@ -58,7 +55,7 @@ class Products extends Page
                 'supplier_id' => $this->auth()->is('SUPPLIER_ADMIN') ? $this->auth()->claim('supplier_id') : $this->form['supplier_id'],
             ]), 'Produk katalog disimpan.');
         if ($saved) {
-            $this->cancelEdit();
+            $this->closeForm();
         }
     }
 
@@ -66,6 +63,11 @@ class Products extends Page
     {
         $this->allow('SUPPLIER_ADMIN', 'OWNER');
         $this->attempt(fn () => $this->api()->delete('supplier-products/'.rawurlencode($id)), 'Produk dihapus dari katalog.');
+    }
+
+    protected function formFields(): array
+    {
+        return ['editingId', 'form'];
     }
 
     public function render()
