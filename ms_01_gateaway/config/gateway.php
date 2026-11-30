@@ -56,4 +56,9 @@ return [
         'password' => env('OWNER_PASSWORD'),
         'full_name' => env('OWNER_FULL_NAME', 'Pemilik'),
     ],
+
+    /** Password shared by the local demo users; empty disables seeding them. */
+    'demo' => [
+        'password' => env('DEMO_PASSWORD'),
+    ],
 ];

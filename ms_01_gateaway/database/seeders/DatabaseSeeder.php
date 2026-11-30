@@ -10,6 +10,6 @@ final class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([RolePermissionSeeder::class, OwnerSeeder::class]);
+        $this->call([RolePermissionSeeder::class, OwnerSeeder::class, DemoUserSeeder::class]);
     }
 }

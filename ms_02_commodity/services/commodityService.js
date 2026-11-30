@@ -20,7 +20,7 @@ async function getCommoditiesByIds(ids) {
         FROM commodities c
         LEFT JOIN categories cat
             ON c.category_id = cat.id
-        WHERE c.id = ANY($1::uuid[])
+        WHERE c.id IN (SELECT value FROM json_each($1))
         AND c.is_active = TRUE
         ORDER BY c.created_at DESC`,
         [ids]
@@ -60,13 +60,13 @@ async function getAllCommodities(filters = {}) {
             ON c.category_id = cat.id
         WHERE c.is_active = TRUE
         AND (
-            $1::text IS NULL
-            OR c.name ILIKE '%' || $1 || '%'
-            OR c.sku ILIKE '%' || $1 || '%'
-            OR cat.name ILIKE '%' || $1 || '%'
+            $1 IS NULL
+            OR c.name LIKE '%' || $1 || '%'
+            OR c.sku LIKE '%' || $1 || '%'
+            OR cat.name LIKE '%' || $1 || '%'
         )
         AND (
-            $2::uuid IS NULL
+            $2 IS NULL
             OR c.category_id = $2
         )
         ORDER BY c.created_at DESC
@@ -88,13 +88,13 @@ async function getAllCommodities(filters = {}) {
             ON c.category_id = cat.id
         WHERE c.is_active = TRUE
         AND (
-            $1::text IS NULL
-            OR c.name ILIKE '%' || $1 || '%'
-            OR c.sku ILIKE '%' || $1 || '%'
-            OR cat.name ILIKE '%' || $1 || '%'
+            $1 IS NULL
+            OR c.name LIKE '%' || $1 || '%'
+            OR c.sku LIKE '%' || $1 || '%'
+            OR cat.name LIKE '%' || $1 || '%'
         )
         AND (
-            $2::uuid IS NULL
+            $2 IS NULL
             OR c.category_id = $2
         )`,
         [
@@ -197,7 +197,7 @@ async function updateCommodity(id, data, user) {
                 cost_price = $5,
                 selling_price = $6,
                 image_url = $7,
-                updated_at = CURRENT_TIMESTAMP
+                updated_at = NOW()
              WHERE id = $8
              AND is_active = TRUE
              RETURNING *`,
@@ -226,7 +226,7 @@ async function updateCommodity(id, data, user) {
                     changed_by_name,
                     effective_at
                 )
-                VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)`,
+                VALUES ($1, $2, $3, $4, $5, NOW())`,
                 [
                     id,
                     data.cost_price,
@@ -258,7 +258,7 @@ async function deactivateCommodity(id) {
         `UPDATE commodities
          SET
             is_active = FALSE,
-            updated_at = CURRENT_TIMESTAMP
+            updated_at = NOW()
          WHERE id = $1
          AND is_active = TRUE
          RETURNING *`,

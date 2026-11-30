@@ -37,13 +37,16 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            'database' => env('DB_DATABASE', database_path('gateway.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // The server runs several workers: let readers and one writer work side by side.
+            'busy_timeout' => 5000,
+            'journal_mode' => 'wal',
+            'synchronous' => 'normal',
+            // SQLite ignores lockForUpdate(); taking the write lock at BEGIN keeps
+            // read-then-write transactions (refresh token rotation) serialized.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

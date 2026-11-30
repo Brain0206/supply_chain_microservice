@@ -1,20 +1,23 @@
 # ms_01 Gateway (Laravel)
 
-Gateway API: JWT auth, RBAC (spatie/laravel-permission), reverse proxy to the internal services, rate limiting, `X-Correlation-Id`, and audit log. Spec: [documentation/software_requirement_specification.md](documentation/software_requirement_specification.md).
+Web UI (Livewire) for all services plus the gateway API: JWT auth, RBAC (spatie/laravel-permission), reverse proxy to the internal services, rate limiting, `X-Correlation-Id`, and audit log. Spec: [documentation/software_requirement_specification.md](documentation/software_requirement_specification.md).
 
-All PHP files use `declare(strict_types=1);` (enforced by `pint.json`; run `vendor/bin/pint`).
+All PHP files use `declare(strict_types=1);`. Dependencies, formatting and analysis go through [Pun](https://punphp.com/docs) (`pun.toml`).
 
 ## Setup
 
 ```
-composer install
-createdb db_gateway
+pun install --ignore-platform-req=php   # lcobucci/jwt does not declare PHP 8.6 yet
 cp .env.example .env && php artisan key:generate && php artisan jwt:secret
-# set DB_*, OWNER_PASSWORD, UPSTREAM_* in .env
-php artisan migrate --seed      # roles, permissions, initial OWNER
-php artisan serve --port=8080
-php artisan test                # SQLite in-memory
+# set OWNER_PASSWORD, UPSTREAM_* in .env
+php artisan migrate --seed      # creates database/gateway.sqlite; roles, permissions, initial OWNER
+pun composer run serve          # http://127.0.0.1:8000
+pun composer run test           # SQLite in-memory
 ```
+
+## Web UI
+
+Served at `/` (session login with the same users as the API). Pages are Livewire components in `app/Livewire/<Service>/`; menu and per-page roles are in `config/ui.php`. Each page calls its service at `UPSTREAM_*` directly (not through the proxy). Warehouse and supplier tokens come from `WAREHOUSE_*_TOKEN` / `SUPPLIER_*_TOKEN` in `.env`, filled by `../scripts/setup.sh`; commodity receives a JWT for the signed-in user. Run the whole system as described in the [root README](../README.md).
 
 ## Behaviour
 
@@ -41,10 +44,10 @@ Restart=always
 |---|---|---|---|
 | Unit | `tests/Unit` | whitebox | JWT claims/TTL, refresh-token hashing and rotation, argon2id, permission matrix, middleware internals (correlation-id sanitising, audit rows, write-permission rules), config consistency |
 | Feature | `tests/Feature` | blackbox (API level) | Only HTTP requests and responses: login/refresh/logout, 401/403 RBAC matrix, user CRUD, validation, proxy headers/status mapping, rate limit |
-| E2E | `scripts/e2e.sh` | blackbox (system level) | Real PHP server + real PostgreSQL (throwaway `db_gateway_e2e`) + real stub upstream, driven by curl |
+| E2E | `scripts/e2e.sh` | blackbox (system level) | Real PHP server + real SQLite (throwaway file) + real stub upstream, driven by curl |
 
 ```
 php artisan test                                              # Unit + Feature (SQLite in memory)
-./scripts/e2e.sh                                              # E2E; needs psql/createdb/curl/python3
+./scripts/e2e.sh                                              # E2E; needs curl and uv
 XDEBUG_MODE=coverage vendor/bin/phpunit --coverage-text=cov.txt   # coverage (needs Xdebug or PCOV)
 ```

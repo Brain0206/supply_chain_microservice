@@ -17,6 +17,7 @@ use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
+        web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         using: null,
@@ -37,5 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(static fn (Request $request): bool => true);
+        // The web UI renders HTML; everything else stays JSON for API clients.
+        $exceptions->shouldRenderJsonWhen(static fn (Request $request): bool => $request->expectsJson()
+            || ! $request->routeIs('login', 'logout', 'home', 'commodity.*', 'payment.*', 'retail.*', 'distribution.*', 'warehouse.*', 'supplier.*'));
     })->create();

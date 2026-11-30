@@ -147,8 +147,7 @@ final class EventService
             $statement = $this->db->prepare(
                 'SELECT id, warehouse_id, status
                  FROM warehouse_restock_orders
-                 WHERE id = ?
-                 FOR UPDATE'
+                 WHERE id = ?'
             );
             $statement->execute([$orderId]);
             $order = $statement->fetch();
@@ -347,10 +346,9 @@ final class EventService
 
         $insert = $this->db->prepare(
             'INSERT INTO warehouse_stocks (warehouse_id, product_id, quantity, reserved, min_stock)
-             VALUES (?, ?, 0, 0, 0) ON DUPLICATE KEY UPDATE product_id = VALUES(product_id)'
+             VALUES (?, ?, 0, 0, 0) ON CONFLICT (warehouse_id, product_id) DO NOTHING'
         );
         $insert->execute([$warehouseId, $productId]);
-        // The upsert holds an InnoDB lock on this stock row for the surrounding transaction.
         $statement = $this->db->prepare(
             'SELECT warehouse_id, product_id, quantity, reserved, min_stock, updated_at
              FROM warehouse_stocks
@@ -446,19 +444,14 @@ final class EventService
 
     private function isDuplicateKey(PDOException $exception): bool
     {
-        return ($exception->errorInfo[0] ?? null) === '23000'
-            && (int) ($exception->errorInfo[1] ?? 0) === 1062;
+        return str_contains($exception->getMessage(), 'UNIQUE constraint failed');
     }
 
     private function isRetryableTransactionError(Throwable $exception): bool
     {
-        if (!$exception instanceof PDOException) {
-            return false;
-        }
-
-        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-        return ($exception->errorInfo[0] ?? null) === '40001'
-            || \in_array($driverCode, [1205, 1213], true);
+        // 5 = SQLITE_BUSY, 6 = SQLITE_LOCKED
+        return $exception instanceof PDOException
+            && \in_array((int) ($exception->errorInfo[1] ?? 0), [5, 6], true);
     }
 
     private function uuid(): string

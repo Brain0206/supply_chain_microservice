@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Black-box end-to-end test: real PHP server + real PostgreSQL + real stub upstream.
-# Uses a throwaway database (db_gateway_e2e). Requires: psql, createdb, curl, python3.
+# Black-box end-to-end test: real PHP server + real SQLite file + real stub upstream.
+# Uses a throwaway database file in a temp directory. Requires: php, curl, uv.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DB=db_gateway_e2e GW=18080 UP=18083
+GW=18080 UP=18083
 STUB=$(mktemp -d)
+DB="$STUB/gateway.sqlite"
 PIDS=()
-cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done; dropdb --if-exists "$DB" >/dev/null 2>&1 || true; rm -rf "$STUB"; }
+cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done; rm -rf "$STUB"; }
 trap cleanup EXIT
 
 cat > "$STUB/router.php" <<'P'
@@ -19,8 +20,8 @@ echo json_encode(['path' => $_SERVER['REQUEST_URI'], 'method' => $_SERVER['REQUE
   'auth' => $_SERVER['HTTP_AUTHORIZATION'] ?? null]);
 P
 
-dropdb --if-exists "$DB" >/dev/null 2>&1; createdb "$DB"
-export DB_DATABASE=$DB OWNER_PASSWORD='E2e-Pass-123!' UPSTREAM_RETAIL=http://127.0.0.1:$UP UPSTREAM_WAREHOUSE=http://127.0.0.1:1 CACHE_STORE=array
+touch "$DB"
+export DB_CONNECTION=sqlite DB_DATABASE="$DB" OWNER_PASSWORD='E2e-Pass-123!' UPSTREAM_RETAIL=http://127.0.0.1:$UP UPSTREAM_WAREHOUSE=http://127.0.0.1:1 CACHE_STORE=array
 php artisan migrate:fresh --seed --force >/dev/null
 
 php -S 127.0.0.1:$UP "$STUB/router.php" >/dev/null 2>&1 & PIDS+=($!)
@@ -33,7 +34,8 @@ check() { # name expected actual
   if [[ "$2" == "$3" ]]; then pass=$((pass+1)); echo "ok   - $1"; else fail=$((fail+1)); echo "FAIL - $1 (expected '$2', got '$3')"; fi
 }
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-jget() { python3 -c 'import sys,json;d=json.load(sys.stdin)
+sql() { php -r 'echo (new PDO("sqlite:".$argv[1]))->query($argv[2])->fetchColumn();' "$DB" "$1"; }
+jget() { uv run --no-project python -c 'import sys,json;d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d[k]
 print(d)' "$1"; }
 J='Content-Type: application/json'
@@ -56,7 +58,7 @@ check "upstream path preserved" /api/retail/dashboard "$(echo "$R" | jget path)"
 check "owner cannot create sales" 403 "$(code -X POST $B/api/retail/sales -H "$A" -H "$J" -d '{}')"
 check "upstream down -> 502" 502 "$(code $B/api/warehouse/stock -H "$A")"
 
-RID=$(python3 -c 'import uuid;print(uuid.uuid4())')
+RID=$(uv run --no-project python -c 'import uuid;print(uuid.uuid4())')
 check "create cashier" 201 "$(code -X POST $B/api/users -H "$A" -H "$J" -d "{\"username\":\"kasir\",\"password\":\"password-123\",\"full_name\":\"K\",\"role\":\"CASHIER\",\"retail_id\":\"$RID\"}")"
 CT=$(curl -s -X POST $B/api/auth/login -H "$J" -d '{"username":"kasir","password":"password-123"}' | jget access_token)
 check "cashier forbidden on /api/users" 403 "$(code $B/api/users -H "Authorization: Bearer $CT")"
@@ -67,8 +69,8 @@ NEW=$(curl -s -X POST $B/api/auth/refresh -H "$J" -d "{\"refresh_token\":\"$RT\"
 check "refresh ok" 200 "$(code -X POST $B/api/auth/refresh -H "$J" -d "{\"refresh_token\":\"$(echo "$NEW" | jget refresh_token)\"}")"
 check "reused refresh token rejected" 401 "$(code -X POST $B/api/auth/refresh -H "$J" -d "{\"refresh_token\":\"$RT\"}")"
 
-check "audit rows persisted" t "$(psql -tA "$DB" -c "select count(*) > 5 from audit_logs")"
-check "no plaintext refresh token stored" 0 "$(psql -tA "$DB" -c "select count(*) from refresh_tokens where token_hash = '$RT'")"
+check "audit rows persisted" 1 "$(sql "select count(*) > 5 from audit_logs")"
+check "no plaintext refresh token stored" 0 "$(sql "select count(*) from refresh_tokens where token_hash = '$RT'")"
 
 echo; echo "passed=$pass failed=$fail"
 [[ $fail -eq 0 ]]

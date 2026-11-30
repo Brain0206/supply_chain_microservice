@@ -21,6 +21,6 @@ app.use("/payments", paymentRoutes);
 
 const PORT = process.env.PORT || 3002;
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.BIND_HOST, () => {
     console.log(`Payment Server berjalan di http://localhost:${PORT}`);
 });

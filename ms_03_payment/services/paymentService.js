@@ -94,7 +94,7 @@ async function payCash(paymentId, data) {
         const updated = await client.query(
             `UPDATE payments
              SET status = 'PAID',
-                 paid_at = CURRENT_TIMESTAMP
+                 paid_at = NOW()
              WHERE id = $1
              RETURNING *`,
             [paymentId]
@@ -163,7 +163,7 @@ async function createQris(paymentId) {
         const qrisResult = await client.query(
             `INSERT INTO qris_transactions
              (payment_id, qr_payload, provider_ref, expired_at)
-             VALUES ($1, $2, $3, CURRENT_TIMESTAMP + INTERVAL '5 minutes')
+             VALUES ($1, $2, $3, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+5 minutes'))
              RETURNING *`,
             [paymentId, qrPayload, providerRef]
         );
@@ -249,14 +249,14 @@ async function simulateQris(paymentId) {
 
         await client.query(
             `UPDATE qris_transactions
-             SET status = 'PAID', callback_at = CURRENT_TIMESTAMP
+             SET status = 'PAID', callback_at = NOW()
              WHERE payment_id = $1`,
             [paymentId]
         );
 
         const updated = await client.query(
             `UPDATE payments
-             SET status = 'PAID', paid_at = CURRENT_TIMESTAMP
+             SET status = 'PAID', paid_at = NOW()
              WHERE id = $1
              RETURNING *`,
             [paymentId]
@@ -385,7 +385,7 @@ async function expireQris(paymentId) {
 
         // Waktu diperiksa oleh PostgreSQL, bukan jam browser.
         const expiryResult = await client.query(
-            `SELECT expired_at <= CURRENT_TIMESTAMP AS is_expired
+            `SELECT expired_at <= NOW() AS is_expired
              FROM qris_transactions
              WHERE payment_id = $1`,
             [paymentId]
@@ -542,7 +542,7 @@ async function expireQris(paymentId) {
         }
 
         const expiry = await client.query(
-            `SELECT expired_at <= CURRENT_TIMESTAMP AS expired
+            `SELECT expired_at <= NOW() AS expired
              FROM qris_transactions
              WHERE payment_id = $1`,
             [paymentId]

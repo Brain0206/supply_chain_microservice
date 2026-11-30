@@ -1,29 +1,18 @@
 # Warehouse service (PHP)
 
-Warehouse inventory, retail restock fulfillment, supplier purchasing, and goods receipt API. Requires PHP 8.1+ with PDO MySQL; the outbox publisher additionally requires cURL. MySQL 8.0.16+ is recommended for enforced `CHECK` constraints.
+Warehouse inventory, retail restock fulfillment, supplier purchasing, and goods receipt API. A microservice without its own UI (the screens are in the gateway). Requires PHP 8.1+ with `pdo_sqlite`; the outbox publisher additionally requires cURL.
 
 ## Setup
 
-1. Import [`database/schema.sql`](database/schema.sql) into MySQL (for example with phpMyAdmin).
-2. Copy `.env.example` to `.env`, set the database connection, and replace all example bearer tokens with long random secrets. The service loads `.env` automatically; externally configured environment variables take precedence.
-3. Configure Apache to allow `.htaccess` overrides and enable `mod_rewrite`. Alternatively, call `index.php` directly with the corresponding route path.
-4. Ensure the PHP `pdo_mysql` extension is enabled. Keep the project directory out of public deployments if you do not need direct HTTP access to it; source/config directories are denied by their `.htaccess` files.
+```
+cp .env.example .env          # set DB_PATH and long random role tokens
+pun composer run setup-db     # add "-- --fresh" to recreate the database
+pun composer run serve        # http://127.0.0.1:8085
+```
 
-## Dashboard
+On Windows without Pun, use `copy` instead of `cp` and `composer run` instead of `pun composer run`.
 
-Open the project root in a browser to use the warehouse dashboard. It provides screens for warehouse management, stock and adjustments, restock orders, supplier purchase requests, goods receipts, and stock movement history.
-
-Enter the `WAREHOUSE_MANAGER_TOKEN` and `OWNER_TOKEN` from `.env.example` in the dashboard's API access panel. Manager actions use the warehouse manager token; warehouse master actions use the owner token. Tokens stay in the current browser tab's session storage and are not sent to any service other than this project's API. The dashboard does not expose the internal event-consumer endpoint.
-
-All API responses are JSON. Send `Authorization: Bearer <token>`:
-
-| Token | Access |
-|---|---|
-| `OWNER_TOKEN` | Warehouse master, and stock reads |
-| `WAREHOUSE_MANAGER_TOKEN` | Stock, restock, purchase, and receipt operations |
-| `EVENT_CONSUMER_TOKEN` | `POST /events` only |
-
-`GET /health` checks database connectivity and does not require authentication.
+The repository's `scripts/setup.sh` does the first two steps and generates the tokens.
 
 ## Endpoints
 

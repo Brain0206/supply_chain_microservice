@@ -1,15 +1,18 @@
 # ms_07 Supplier (PHP)
 
-Supplier master data, supplier product offers, and the purchase-order lifecycle. Requires PHP 8.1+, PDO MySQL, and MySQL 8.0.16+ (for enforced `CHECK` constraints). The outbox relay also requires PHP cURL.
+Supplier master data, supplier product offers, and the purchase-order lifecycle. A microservice without its own UI (the screens are in the gateway). Requires PHP 8.1+ with `pdo_sqlite`. The outbox relay also requires PHP cURL.
 
 ## Setup
 
-1. Import [`database/schema.sql`](database/schema.sql) into MySQL.
-2. Copy `.env.example` to `.env`, configure database credentials and replace the example tokens.
-3. Configure Apache to allow `.htaccess` overrides and enable `mod_rewrite`, or run `php -S 127.0.0.1:8086 index.php` for local development.
-4. Configure the gateway `UPSTREAM_SUPPLIER` URL to point at this service. The gateway forwards trusted `X-Role` and `X-Supplier-Id` headers; set `TRUST_GATEWAY_HEADERS=true` only when this service is reachable exclusively through a trusted gateway/network. Direct requests can use the configured bearer tokens; set `SUPPLIER_ADMIN_ID` to bind the direct supplier-admin token to exactly one supplier.
+```
+cp .env.example .env          # set DB_PATH, role tokens and SUPPLIER_ADMIN_ID
+pun composer run setup-db     # add "-- --fresh" to recreate the database
+pun composer run serve        # http://127.0.0.1:8086
+```
 
-All API responses are JSON. Admin users have role `SUPPLIER_ADMIN`; their requests must be scoped with `X-Supplier-Id`. Events use a separate `EVENT_CONSUMER_TOKEN`.
+On Windows without Pun, use `copy` instead of `cp` and `composer run` instead of `pun composer run`.
+
+The repository's `scripts/setup.sh` does the first two steps and generates the tokens. Under Apache, allow `.htaccess` overrides and enable `mod_rewrite`.
 
 ## Endpoints
 
@@ -58,4 +61,4 @@ Set `EVENT_PUBLISH_URL` and run `php bin/publish-outbox.php` periodically. Faile
 
 ## Integration tests
 
-Run `php tests/run.php` with MySQL available and a database user allowed to create databases. The runner creates and resets only `db_supplier_test` (or `TEST_DB_NAME` ending in `_test`), then checks price snapshots, duplicate events and requests, legal/illegal PO transitions, cancellation outbox events, and supplier isolation.
+Run `pun composer run test`. The runner creates a temporary SQLite database, then checks price snapshots, duplicate events and requests, legal/illegal PO transitions, cancellation outbox events, and supplier isolation.

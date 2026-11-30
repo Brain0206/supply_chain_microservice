@@ -1,5 +1,4 @@
 const express = require('express');
-const path = require('path');
 const apiRoutes = require('./routes');
 
 const app = express();
@@ -7,19 +6,11 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static frontend
-app.use(express.static(path.join(__dirname, '../public')));
-
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, service: 'ms-04-retail', time: new Date().toISOString() });
 });
 
 app.use('/api', apiRoutes);
-
-// Friendly root
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/login.html'));
-});
 
 // Central error handler
 app.use((err, req, res, next) => {
@@ -34,6 +25,6 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = Number(process.env.PORT || 3004);
-app.listen(PORT, () => {
+app.listen(PORT, process.env.BIND_HOST, () => {
   console.log(`✅ ms-04-retail berjalan di http://localhost:${PORT}`);
 });

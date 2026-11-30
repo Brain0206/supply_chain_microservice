@@ -27,7 +27,7 @@ while ($published < $limit) {
             "SELECT * FROM outbox_events
              WHERE status = 'PENDING' AND available_at <= CURRENT_TIMESTAMP
                AND (locked_until IS NULL OR locked_until < CURRENT_TIMESTAMP)
-             ORDER BY created_at, id LIMIT 1 FOR UPDATE"
+             ORDER BY created_at, id LIMIT 1"
         );
         $event = $statement->fetch();
         if (!$event) {
@@ -35,7 +35,7 @@ while ($published < $limit) {
             break;
         }
         $claim = $db->prepare(
-            'UPDATE outbox_events SET locked_until = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 60 SECOND),
+            'UPDATE outbox_events SET locked_until = datetime(\'now\', \'+60 seconds\'),
              attempts = attempts + 1 WHERE id = ?'
         );
         $claim->execute([$event['id']]);
@@ -87,7 +87,7 @@ while ($published < $limit) {
             $message = $response === false ? $curlError : "Publisher returned HTTP {$status}";
             $retry = $db->prepare(
                 'UPDATE outbox_events SET locked_until = NULL, last_error = ?,
-                 available_at = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL LEAST(300, POW(2, LEAST(attempts, 8))) SECOND)
+                 available_at = datetime(\'now\', \'+\' || min(300, 1 << min(attempts, 8)) || \' seconds\')
                  WHERE id = ?'
             );
             $retry->execute([substr($message, 0, 1000), $event['id']]);

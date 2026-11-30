@@ -1,15 +1,5 @@
 # ms-04-retail (Retail Service)
 
-## Cara paling mudah di laptop ini
-
-1. Aktifkan **Laragon** atau **XAMPP**.
-2. Pada Laragon, klik **Start All**. Pada XAMPP, klik **Start** pada MySQL.
-3. Double-click [jalankan.bat](jalankan.bat).
-4. Jika browser belum terbuka, buka `http://localhost:3004`.
-5. Untuk menghentikan aplikasi, tekan `Ctrl+C` pada jendela hitam, lalu tutup jendela.
-
-File `jalankan.bat` otomatis memasang dependency, membuat database, dan menjalankan aplikasi.
-
 Service **Retail** untuk tugas microservices rantai pasok. Bagian ini mencakup tanggung jawab:
 - **Kasir (POS)**: transaksi penjualan multi-item, metode bayar tunai/QRIS (simulasi), riwayat & pembatalan.
 - **Stok retail**: lihat stok per retail, stok tersedia vs reserved, minimum stok, set/atur stok.
@@ -17,60 +7,35 @@ Service **Retail** untuk tugas microservices rantai pasok. Bagian ini mencakup t
 - **Permintaan restock**: buat permintaan restock ke gudang, alur status (REQUESTED → APPROVED → SHIPPED → RECEIVED/CANCELLED), konfirmasi penerimaan menambah stok.
 - **Dashboard**: ringkasan omzet/transaksi/laba-rugi (HPP/COGS), penjualan harian, analisis barang terjual, perbandingan antar retail, peringatan stok menipis.
 
-> Dibuat mandiri (standalone) dengan Node.js + Express + MySQL agar mudah didemokan, dan disiapkan agar bisa diintegrasikan dengan Gateway/service lain (Commodity, Payment, Warehouse/Distribution) sesuai arsitektur microservice.
+> Microservice API tanpa antarmuka sendiri; layarnya ada di Gateway (`ms_01_gateaway`).
 
 ## Stack
-- Node.js, Express
-- MySQL/MariaDB (`mysql2/promise`)
-- Frontend statis sederhana (HTML/CSS/JS) di folder `public/`
+- Bun, Express
+- SQLite (`database/retail.sqlite`)
 
 ## Struktur
-- `migrations/0001_init.sql` — skema database + data contoh (2 retail, 4 komoditas, stok awal)
-- `src/config/db.js` — koneksi pool MySQL (env)
+- `database/schema.sqlite.sql`, `database/seed.sqlite.sql` — skema dan data contoh (2 retail, 4 komoditas, stok awal)
+- `src/config/db.js` — adaptor SQLite
 - `src/services/` — logika bisnis (retail, stock, sales/POS, restock, dashboard)
 - `src/routes/index.js` — definisi REST API `/api/*`
 - `src/server.js` — bootstrap Express
-- `public/` — UI: `login.html`, `index.html` (dashboard), `kasir.html` (POS), `stok.html`, `restock.html`, `produk.html`
-
-## Prasyarat
-- Node.js 18+ (disarankan)
-- MySQL/MariaDB berjalan lokal
+- `server.js` beserta `controllers/`, `services/`, `database/schema.sql` — varian PostgreSQL lama; tidak dipakai `bun run start`
 
 ## Setup & Menjalankan
-1. Install dependency:
-   ```bash
-   npm install
-   ```
-2. Buat database dan tabel + seed data:
-   ```bash
-   mysql -u root -p < migrations/0001_init.sql
-   ```
-   (File ini membuat database `db_retail`, tabel, dan data contoh.)
-3. (Opsional) set environment variable jika koneksi DB berbeda:
-   - `DB_HOST` (default `localhost`)
-   - `DB_PORT` (default `3306`)
-   - `DB_USER` (default `root`)
-   - `DB_PASSWORD` (default kosong)
-   - `DB_NAME` (default `db_retail`)
-   - `PORT` (default `3004`)
-4. Jalankan service:
-   ```bash
-   npm start
-   ```
-5. Buka browser: `http://localhost:3004`
-
-## Akun Demo (UI)
-Login sederhana untuk simulasi peran (pada integrasi penuh, autentikasi/otorisasi dilakukan Gateway JWT):
-- `kasir` / `123` — role CASHIER (retail-01)
-- `manajer` / `123` — role RETAIL_MANAGER (retail-01)
-- `owner` / `123` — role OWNER (semua retail)
+```bash
+cp .env.example .env     # PORT, BIND_HOST, DB_PATH
+bun install
+bun run setup-db         # tambah --fresh untuk mengulang dari awal
+bun run start            # http://127.0.0.1:8083/api/health
+```
+Di Windows, `jalankan.bat` menjalankan langkah yang sama.
 
 ## API Utama
 Base URL: `/api`
 
 - **Health/Auth**
   - `GET /health`
-  - `POST /auth/login`
+  - `POST /auth/login` (login demo; Gateway tidak memakainya)
 - **Retail**
   - `GET /retails`, `GET /retails/:id`, `POST /retails`, `PUT /retails/:id`, `DELETE /retails/:id` (soft deactivate)
 - **Commodity & Stok**

@@ -4,17 +4,17 @@
   "description": "Payment Microservice",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+    "start": "bun server.js",
+    "dev": "bun --watch server.js",
+    "setup-db": "bun scripts/setup-db.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
-    "pg": "^8.13.1",
     "qrcode": "^1.5.4"
   },
-  "devDependencies": {
-    "nodemon": "^3.1.9"
+  "engines": {
+    "bun": ">=1.4"
   }
 }

@@ -18,7 +18,8 @@ function authenticate(req, res, next) {
         req.user = {
             id: payload.sub,
             username: payload.username,
-            name: payload.name,
+            // Token gateway tidak membawa nama; riwayat harga tetap butuh label.
+            name: payload.name || payload.username || payload.role,
             role: payload.role
         };
         next();

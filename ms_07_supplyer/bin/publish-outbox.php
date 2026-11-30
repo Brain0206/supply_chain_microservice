@@ -30,8 +30,7 @@ try {
          WHERE status = 'PENDING' AND available_at <= CURRENT_TIMESTAMP
            AND (locked_until IS NULL OR locked_until < CURRENT_TIMESTAMP)
          ORDER BY created_at, id
-         LIMIT {$batchLimit}
-         FOR UPDATE SKIP LOCKED"
+         LIMIT {$batchLimit}"
     )->fetchAll();
 
     if ($events !== []) {
@@ -39,7 +38,7 @@ try {
         $placeholders = implode(', ', array_fill(0, count($ids), '?'));
         $claim = $db->prepare(
             "UPDATE outbox_events
-             SET locked_until = DATE_ADD(CURRENT_TIMESTAMP, INTERVAL {$leaseSeconds} SECOND),
+             SET locked_until = datetime('now', '+{$leaseSeconds} seconds'),
                  attempts = attempts + 1
              WHERE id IN ({$placeholders}) AND status = 'PENDING'"
         );
@@ -122,25 +121,15 @@ try {
 
     if ($failures !== []) {
         $retry = $db->prepare(
-            "UPDATE outbox_events AS outbox
-             JOIN JSON_TABLE(
-                 ?, '$[*]' COLUMNS (
-                     event_id VARCHAR(36) PATH '$.id',
-                     error_message VARCHAR(1000) PATH '$.message'
-                 )
-             ) AS failures ON failures.event_id = outbox.id
-             SET outbox.locked_until = ?,
-                 outbox.last_error = failures.error_message,
-                 outbox.available_at = DATE_ADD(
-                     CURRENT_TIMESTAMP,
-                     INTERVAL LEAST(300, POW(2, LEAST(outbox.attempts, 8))) SECOND
-                 )
-             WHERE outbox.status = 'PENDING'"
+            "UPDATE outbox_events
+             SET locked_until = NULL,
+                 last_error = ?,
+                 available_at = datetime('now', '+' || min(300, 1 << min(attempts, 8)) || ' seconds')
+             WHERE id = ? AND status = 'PENDING'"
         );
-        $retry->execute([
-            json_encode($failures, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            null,
-        ]);
+        foreach ($failures as $failure) {
+            $retry->execute([$failure['message'], $failure['id']]);
+        }
     }
     $db->commit();
 } catch (Throwable $exception) {

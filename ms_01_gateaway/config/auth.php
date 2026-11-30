@@ -44,6 +44,12 @@ return [
             'driver' => 'jwt',
             'provider' => 'users',
         ],
+
+        // Session login for the web UI; the API keeps using JWT.
+        'web' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

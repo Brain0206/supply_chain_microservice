@@ -85,6 +85,6 @@ app.use(
 // Menjalankan server
 const PORT = process.env.PORT || 3001;
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.BIND_HOST, () => {
     console.log(`Commodity Server berjalan di http://localhost:${PORT}`);
 });

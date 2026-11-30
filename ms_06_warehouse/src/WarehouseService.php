@@ -141,10 +141,9 @@ final class WarehouseService
             $this->assertActiveWarehouse($warehouseId);
             $insert = $this->db->prepare(
                 'INSERT INTO warehouse_stocks (warehouse_id, product_id, quantity, reserved, min_stock)
-                 VALUES (?, ?, 0, 0, 0) ON DUPLICATE KEY UPDATE product_id = VALUES(product_id)'
+                 VALUES (?, ?, 0, 0, 0) ON CONFLICT (warehouse_id, product_id) DO NOTHING'
             );
             $insert->execute([$warehouseId, $productId]);
-            // The upsert holds an InnoDB lock on this stock row for the surrounding transaction.
             $statement = $this->db->prepare(
                 'SELECT warehouse_id, product_id, quantity, reserved, min_stock, updated_at
                  FROM warehouse_stocks WHERE warehouse_id = ? AND product_id = ?'
@@ -256,7 +255,7 @@ final class WarehouseService
         try {
             $statement = $this->db->prepare(
                 'SELECT id, warehouse_id, retail_id, status, rejection_reason, created_at, updated_at
-                 FROM warehouse_restock_orders WHERE id = ? FOR UPDATE'
+                 FROM warehouse_restock_orders WHERE id = ?'
             );
             $statement->execute([$id]);
             $order = $statement->fetch() ?: throw new ApiException(404, 'Restock order not found');
@@ -438,7 +437,7 @@ final class WarehouseService
                  FROM purchase_requests
                  WHERE po_id = ? OR id = ?
                  ORDER BY created_at DESC, id DESC
-                 LIMIT 1 FOR UPDATE'
+                 LIMIT 1'
             );
             $purchaseStatement->execute([$poId, $poId]);
             $purchase = $purchaseStatement->fetch() ?: throw new ApiException(404, 'Purchase order not found');
@@ -452,7 +451,7 @@ final class WarehouseService
             $receiptLines = [];
             $productIds = array_values(array_unique(array_column($items, 'product_id')));
             $productPlaceholders = \implode(',', \array_fill(0, \count($productIds), '?'));
-            // The purchase request row is already locked above, serializing receipts for its item rows.
+            // The surrounding write transaction serializes receipts for its item rows.
             $lineStatement = $this->db->prepare(
                 'SELECT purchase_request_id, warehouse_id, product_id, quantity, received_quantity
                  FROM purchase_request_items
@@ -672,7 +671,7 @@ final class WarehouseService
         try {
             $orders = $this->db->query(
                 "SELECT id, warehouse_id, retail_id FROM warehouse_restock_orders
-                 WHERE status = 'WAITING_SUPPLIER' ORDER BY created_at, id FOR UPDATE"
+                 WHERE status = 'WAITING_SUPPLIER' ORDER BY created_at, id"
             )->fetchAll();
             $itemsByOrder = [];
             $stockRows = [];
@@ -883,9 +882,8 @@ final class WarehouseService
         $statement = $this->db->prepare(
             'INSERT INTO warehouse_stocks (warehouse_id, product_id, quantity, reserved, min_stock)
              VALUES ' . implode(', ', $placeholders) . '
-             ON DUPLICATE KEY UPDATE product_id = VALUES(product_id)'
+             ON CONFLICT (warehouse_id, product_id) DO NOTHING'
         );
-        // The upsert takes InnoDB row locks until the enclosing transaction completes.
         $statement->execute($parameters);
     }
 
@@ -1144,13 +1142,11 @@ final class WarehouseService
 
     private function isDuplicateKey(PDOException $exception): bool
     {
-        return ($exception->errorInfo[0] ?? null) === '23000'
-            && (int) ($exception->errorInfo[1] ?? 0) === 1062;
+        return str_contains($exception->getMessage(), 'UNIQUE constraint failed');
     }
 
     private function isForeignKeyConstraintViolation(PDOException $exception): bool
     {
-        return ($exception->errorInfo[0] ?? null) === '23000'
-            && (int) ($exception->errorInfo[1] ?? 0) === 1451;
+        return str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed');
     }
 }
