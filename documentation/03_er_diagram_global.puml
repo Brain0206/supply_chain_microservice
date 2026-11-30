@@ -3,7 +3,7 @@ title ER Diagram Global (gabungan seluruh service, relasi lintas service berupa 
 hide circle
 skinparam linetype ortho
 
-package "ms_01_gateaway" {
+package "ms_01_gateway" {
   entity users {
     * id : uuid <<PK>>
     --
@@ -201,7 +201,7 @@ package "ms_06_warehouse" {
   }
 }
 
-package "ms_07_supplyer" {
+package "ms_07_supplier" {
   entity suppliers {
     * id : uuid <<PK>>
     --

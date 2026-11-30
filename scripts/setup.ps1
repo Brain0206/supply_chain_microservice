@@ -64,7 +64,7 @@ if ($Fresh) {
 Push-Location $Root
 try {
     Write-Host '== gateway'
-    Set-Location (Join-Path $Root 'ms_01_gateaway')
+    Set-Location (Join-Path $Root 'ms_01_gateway')
     # lcobucci/jwt does not yet declare support for PHP 8.6.
     Invoke-Checked $PhpTool @('install', '--ignore-platform-req=php')
     Initialize-Env
@@ -97,20 +97,20 @@ try {
     foreach ($key in 'OWNER_TOKEN', 'WAREHOUSE_MANAGER_TOKEN', 'EVENT_CONSUMER_TOKEN') { Set-EnvDefault '.env' $key (New-Secret) }
     Invoke-Checked $PhpTool (@(Get-RunArgs 'setup-db') + $PhpFreshArgs)
 
-    Write-Host '== ms_07_supplyer'
-    Set-Location (Join-Path $Root 'ms_07_supplyer')
+    Write-Host '== ms_07_supplier'
+    Set-Location (Join-Path $Root 'ms_07_supplier')
     Initialize-Env
     foreach ($key in 'OWNER_TOKEN', 'SUPPLIER_ADMIN_TOKEN', 'WAREHOUSE_MANAGER_TOKEN', 'EVENT_CONSUMER_TOKEN') { Set-EnvDefault '.env' $key (New-Secret) }
     Set-EnvDefault '.env' 'SUPPLIER_ADMIN_ID' '30000000-0000-4000-8000-000000000001'
     Invoke-Checked $PhpTool (@(Get-RunArgs 'setup-db') + $PhpFreshArgs)
 
     Write-Host '== gateway: tokens for the web UI'
-    Set-Location (Join-Path $Root 'ms_01_gateaway')
+    Set-Location (Join-Path $Root 'ms_01_gateway')
     Set-EnvValue '.env' 'WAREHOUSE_OWNER_TOKEN' (Get-EnvValue '../ms_06_warehouse/.env' 'OWNER_TOKEN')
     Set-EnvValue '.env' 'WAREHOUSE_MANAGER_TOKEN' (Get-EnvValue '../ms_06_warehouse/.env' 'WAREHOUSE_MANAGER_TOKEN')
-    Set-EnvValue '.env' 'SUPPLIER_OWNER_TOKEN' (Get-EnvValue '../ms_07_supplyer/.env' 'OWNER_TOKEN')
-    Set-EnvValue '.env' 'SUPPLIER_ADMIN_TOKEN' (Get-EnvValue '../ms_07_supplyer/.env' 'SUPPLIER_ADMIN_TOKEN')
-    Set-EnvValue '.env' 'SUPPLIER_WAREHOUSE_TOKEN' (Get-EnvValue '../ms_07_supplyer/.env' 'WAREHOUSE_MANAGER_TOKEN')
+    Set-EnvValue '.env' 'SUPPLIER_OWNER_TOKEN' (Get-EnvValue '../ms_07_supplier/.env' 'OWNER_TOKEN')
+    Set-EnvValue '.env' 'SUPPLIER_ADMIN_TOKEN' (Get-EnvValue '../ms_07_supplier/.env' 'SUPPLIER_ADMIN_TOKEN')
+    Set-EnvValue '.env' 'SUPPLIER_WAREHOUSE_TOKEN' (Get-EnvValue '../ms_07_supplier/.env' 'WAREHOUSE_MANAGER_TOKEN')
 }
 finally {
     Pop-Location

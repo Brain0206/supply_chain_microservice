@@ -13,7 +13,6 @@ Sistem mencakup penjualan di retail (tunai & QRIS), pengelolaan stok, restock re
 - **Database per service wajib RDBMS** (mis. PostgreSQL, MySQL/MariaDB). Tiap service boleh memakai RDBMS berbeda. Tipe di diagram ER (`uuid`, `enum`, `json`, `numeric`) bersifat logis dan dipetakan ke tipe setara di RDBMS terpilih (mis. `uuid` → `CHAR(36)` di MySQL).
 - **Deployment tanpa Docker/Docker Compose**: **Ferron** sebagai web server/reverse proxy di depan; tiap service berjalan sebagai service systemd; **RabbitMQ** sebagai message broker.
 - Pembayaran QRIS **disimulasikan** (mock provider + endpoint callback bertanda tangan).
-- Nama folder `ms_01_gateaway` dan `ms_07_supplyer` dipertahankan sesuai repositori; di dokumen ditulis *Gateway* dan *Supplier*.
 
 ## 2. Skenario Bisnis
 1. Pembeli masuk ke retail, memilih barang, dan membayar **tunai** atau **QRIS**.
@@ -39,13 +38,13 @@ Sistem mencakup penjualan di retail (tunai & QRIS), pengelolaan stok, restock re
 
 | No | Service | Folder | Tanggung jawab | Port |
 |---|---|---|---|---|
-| 01 | Gateway | [ms_01_gateaway](../ms_01_gateaway/documentation/software_requirement_specification.md) | Routing, autentikasi JWT, RBAC, rate limit, audit | 8080 |
-| 02 | Commodity | [ms_02_commodity](../ms_02_commodity/documentation/software_requirement_specification.md) | Master barang, kategori, harga jual & HPP | 8082 |
-| 03 | Payment | [ms_03_payment](../ms_03_payment/documentation/software_requirement_specification.md) | Pembayaran tunai & QRIS | 8083 |
-| 04 | Retail | [ms_04_retail](../ms_04_retail/documentation/software_requirement_specification.md) | POS, stok retail, restock request, dashboard | 8084 |
-| 05 | Distribution | [ms_05_distribution](../ms_05_distribution/documentation/software_requirement_specification.md) | Pengiriman warehouse → retail | 8085 |
-| 06 | Warehouse | [ms_06_warehouse](../ms_06_warehouse/documentation/software_requirement_specification.md) | Stok gudang, pemenuhan restock, pemesanan ke supplier | 8086 |
-| 07 | Supplier | [ms_07_supplyer](../ms_07_supplyer/documentation/software_requirement_specification.md) | Master supplier, purchase order | 8087 |
+| 01 | Gateway | [ms_01_gateway](../ms_01_gateway/documentation/software_requirement_specification.md) | Routing, autentikasi JWT, RBAC, rate limit, audit | 8080 |
+| 02 | Commodity | [ms_02_commodity](../ms_02_commodity/documentation/software_requirement_specification.md) | Master barang, kategori, harga jual & HPP | 8081 |
+| 03 | Payment | [ms_03_payment](../ms_03_payment/documentation/software_requirement_specification.md) | Pembayaran tunai & QRIS | 8082 |
+| 04 | Retail | [ms_04_retail](../ms_04_retail/documentation/software_requirement_specification.md) | POS, stok retail, restock request, dashboard | 8083 |
+| 05 | Distribution | [ms_05_distribution](../ms_05_distribution/documentation/software_requirement_specification.md) | Pengiriman warehouse → retail | 8084 |
+| 06 | Warehouse | [ms_06_warehouse](../ms_06_warehouse/documentation/software_requirement_specification.md) | Stok gudang, pemenuhan restock, pemesanan ke supplier | 8085 |
+| 07 | Supplier | [ms_07_supplier](../ms_07_supplier/documentation/software_requirement_specification.md) | Master supplier, purchase order | 8086 |
 
 Prinsip: *database per service*; klien hanya mengakses Gateway; komunikasi sinkron via REST untuk query, asinkron via event untuk perubahan status lintas service; referensi lintas service memakai ID logis tanpa foreign key.
 
@@ -87,7 +86,7 @@ Setiap service menyimpan event di tabel `outbox_events` dalam transaksi yang sam
 **Komponen**
 - **Tabel `outbox_events`**: `id`, `topic`, `payload`, `status` (PENDING/SENT/DEAD), `attempts`, `next_attempt_at`.
 - **Relay worker**: memeriksa tabel tiap 1–2 detik dan mengirim `POST /internal/events` ke tiap penerima dengan header `X-Event-Id` dan tanda tangan HMAC (`X-Signature`).
-- **Daftar pelanggan**: konfigurasi statis per service, mis. `payment.* → http://127.0.0.1:8084`.
+- **Daftar pelanggan**: konfigurasi statis per service, mis. `payment.* → http://127.0.0.1:8083`.
 - **Endpoint `/internal/events`** di tiap penerima: mencatat `processed_events`, memproses event, lalu membalas 2xx.
 - **Jaringan**: endpoint internal tidak melewati Ferron dan Gateway; hanya dapat diakses dari `127.0.0.1` atau jaringan privat.
 

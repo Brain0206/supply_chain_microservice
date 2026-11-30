@@ -2,27 +2,25 @@
 
 Sistem rantai pasok berbasis microservice yang mencakup alur **pembeli → retail → warehouse → supplier**. Pembeli membayar di retail secara tunai atau QRIS (simulasi). Bila stok retail menipis, manajer retail meminta restock ke warehouse dan barang dikirim melalui distribusi. Bila stok warehouse habis, warehouse memesan ke supplier. Dashboard menampilkan penjualan, laba-rugi, dan analisis barang terjual untuk seluruh retail maupun per retail.
 
-> **Status**: ketujuh service dapat dijalankan secara lokal. Gateway (`ms_01_gateaway`, Laravel + Livewire) menyediakan API dan satu-satunya antarmuka web; service lain adalah microservice API tanpa UI. Dokumen desain tetap menjadi acuan.
+> **Status**: ketujuh service dapat dijalankan secara lokal. Gateway (`ms_01_gateway`, Laravel + Livewire) menyediakan API dan satu-satunya antarmuka web; service lain adalah microservice API tanpa UI. Dokumen desain tetap menjadi acuan.
 
 ## Arsitektur singkat
 
 | No | Service | Tanggung jawab |
 |---|---|---|
-| 01 | Gateway (`ms_01_gateaway`) | Antarmuka web, autentikasi JWT, otorisasi per peran, routing |
+| 01 | Gateway (`ms_01_gateway`) | Antarmuka web, autentikasi JWT, otorisasi per peran, routing |
 | 02 | Commodity | Master barang, kategori, harga jual, dan HPP |
 | 03 | Payment | Pembayaran tunai dan QRIS (simulasi) |
 | 04 | Retail | Kasir (POS), stok retail, permintaan restock, dashboard |
 | 05 | Distribution | Pengiriman dari warehouse ke retail |
 | 06 | Warehouse | Stok gudang, pemenuhan restock, pemesanan ke supplier |
-| 07 | Supplier (`ms_07_supplyer`) | Master supplier dan purchase order |
+| 07 | Supplier (`ms_07_supplier`) | Master supplier dan purchase order |
 
 Prinsip desain:
 - Setiap service memiliki database sendiri (lokal: file SQLite untuk setiap service); bahasa pemrograman bebas per service.
 - Klien hanya mengakses sistem lewat Ferron (web server/reverse proxy) dan Gateway.
 - Komunikasi sinkron memakai REST; perubahan status antar service memakai event melalui RabbitMQ. Alternatif tanpa RabbitMQ dijelaskan di SRS global bagian 4.2.
 - Deployment tanpa Docker: tiap service berjalan sebagai service systemd.
-
-Nama folder `ms_01_gateaway` dan `ms_07_supplyer` sengaja dipertahankan sesuai repositori; di dokumen ditulis *Gateway* dan *Supplier*.
 
 ## Pemasangan dan menjalankan (lokal)
 
@@ -62,7 +60,7 @@ Windows (PowerShell, dari folder utama repositori):
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 ```
 
-Skrip ini memasang dependency, membuat file `.env` yang belum ada (nilai yang sudah diisi tidak ditimpa), membuat kunci dan token, menyalin `JWT_SECRET` ke Commodity, menjalankan migrasi dan seeder Gateway, serta membuat database SQLite berisi data contoh. Tidak ada server database yang perlu disiapkan. `scripts/setup.sh --fresh` (Windows: `scripts\setup.ps1 -Fresh`) mengulang database service ms_02 sampai ms_07 dari awal; database Gateway (`ms_01_gateaway/database/gateway.sqlite`, berisi user) tidak dihapus. Untuk mengulangnya: jalankan `pun composer run db-fresh` di folder `ms_01_gateaway` (Windows tanpa Pun: `composer run db-fresh`).
+Skrip ini memasang dependency, membuat file `.env` yang belum ada (nilai yang sudah diisi tidak ditimpa), membuat kunci dan token, menyalin `JWT_SECRET` ke Commodity, menjalankan migrasi dan seeder Gateway, serta membuat database SQLite berisi data contoh. Tidak ada server database yang perlu disiapkan. `scripts/setup.sh --fresh` (Windows: `scripts\setup.ps1 -Fresh`) mengulang database service ms_02 sampai ms_07 dari awal; database Gateway (`ms_01_gateway/database/gateway.sqlite`, berisi user) tidak dihapus. Untuk mengulangnya: jalankan `pun composer run db-fresh` di folder `ms_01_gateway` (Windows tanpa Pun: `composer run db-fresh`).
 
 ### 3. Jalankan
 
@@ -112,16 +110,16 @@ Password `owner` diambil dari `OWNER_PASSWORD` (bawaan `.env.example`: `ChangeMe
 Linux/macOS:
 
 ```bash
-(cd ms_01_gateaway && pun composer run test)    # API, seeder, dan UI (SQLite di memori)
-(cd ms_07_supplyer && pun composer run test)    # alur purchase order
-(cd ms_01_gateaway && pun format --test && pun analyse)
+(cd ms_01_gateway && pun composer run test)    # API, seeder, dan UI (SQLite di memori)
+(cd ms_07_supplier && pun composer run test)    # alur purchase order
+(cd ms_01_gateway && pun format --test && pun analyse)
 ```
 
 Windows (PowerShell):
 
 ```powershell
-composer run test -d ms_01_gateaway
-composer run test -d ms_07_supplyer
+composer run test -d ms_01_gateway
+composer run test -d ms_07_supplier
 ```
 
 `pun format` dan `pun analyse` hanya tersedia di Linux/macOS (atau WSL).
@@ -141,13 +139,13 @@ Mulailah dari dokumen global, lalu lanjut ke service yang relevan.
 
 - **Global**: [documentation/software_requirement_specification.md](documentation/software_requirement_specification.md) berisi skenario, aktor, arsitektur, kebutuhan, katalog event, panduan pembuatan, dan strategi pengembangan paralel. Versi PDF gabungan seluruh dokumen: [documentation/supply_chain_microservice_SRS_lengkap.pdf](documentation/supply_chain_microservice_SRS_lengkap.pdf).
 - **Per service** (fungsi, endpoint, model data, event, dan cara pembuatan):
-  - [ms_01_gateaway](ms_01_gateaway/documentation/software_requirement_specification.md)
+  - [ms_01_gateway](ms_01_gateway/documentation/software_requirement_specification.md)
   - [ms_02_commodity](ms_02_commodity/documentation/software_requirement_specification.md)
   - [ms_03_payment](ms_03_payment/documentation/software_requirement_specification.md)
   - [ms_04_retail](ms_04_retail/documentation/software_requirement_specification.md)
   - [ms_05_distribution](ms_05_distribution/documentation/software_requirement_specification.md)
   - [ms_06_warehouse](ms_06_warehouse/documentation/software_requirement_specification.md)
-  - [ms_07_supplyer](ms_07_supplyer/documentation/software_requirement_specification.md)
+  - [ms_07_supplier](ms_07_supplier/documentation/software_requirement_specification.md)
 
 Diagram (use case, ER, sequence, activity, state, komponen, deployment) ditulis dalam PlantUML (`.puml`) dan dirender ke `.svg` di folder `documentation` masing-masing. Setiap SRS juga memuat gambar diagramnya di bagian "Lampiran Gambar Diagram".
 

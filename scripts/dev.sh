@@ -25,13 +25,13 @@ start() { # name directory command...
 }
 
 # Several workers so one slow page does not block API clients.
-start gateway ms_01_gateaway env PHP_CLI_SERVER_WORKERS=4 pun composer run serve
+start gateway ms_01_gateway env PHP_CLI_SERVER_WORKERS=4 pun composer run serve
 start commodity ms_02_commodity bun server.js
 start payment ms_03_payment bun server.js
 start retail ms_04_retail bun src/server.js
 start distribution ms_05_distribution uv run app.py
 start warehouse ms_06_warehouse pun composer run serve
-start supplier ms_07_supplyer pun composer run serve
+start supplier ms_07_supplier pun composer run serve
 
 cat <<'MSG'
 Web UI and API gateway  http://127.0.0.1:8000

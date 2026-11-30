@@ -3,13 +3,13 @@ title Deployment Diagram (Ferron Web Server + systemd)
 actor Client
 node "Server Aplikasi (Linux)" {
   node "Ferron\n(TLS, rate limit, reverse proxy)\n:443" as fe
-  node "ms_01_gateaway :8080\n(systemd)" as gw
-  node "ms_02_commodity :8082\n(systemd)" as com
-  node "ms_03_payment :8083\n(systemd)" as pay
-  node "ms_04_retail :8084\n(systemd)" as ret
-  node "ms_05_distribution :8085\n(systemd)" as dis
-  node "ms_06_warehouse :8086\n(systemd)" as wh
-  node "ms_07_supplyer :8087\n(systemd)" as sup
+  node "ms_01_gateway :8080\n(systemd)" as gw
+  node "ms_02_commodity :8081\n(systemd)" as com
+  node "ms_03_payment :8082\n(systemd)" as pay
+  node "ms_04_retail :8083\n(systemd)" as ret
+  node "ms_05_distribution :8084\n(systemd)" as dis
+  node "ms_06_warehouse :8085\n(systemd)" as wh
+  node "ms_07_supplier :8086\n(systemd)" as sup
   node "RabbitMQ :5672\n(systemd)" as mq
 }
 node "Server Database (RDBMS)" {

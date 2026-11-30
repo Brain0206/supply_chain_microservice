@@ -32,7 +32,7 @@ Served at `/` (session login with the same users as the API). Pages are Livewire
 
 ```
 [Service]
-WorkingDirectory=/opt/supply_chain/ms_01_gateaway
+WorkingDirectory=/opt/supply_chain/ms_01_gateway
 ExecStart=/usr/bin/php artisan serve --host=127.0.0.1 --port=8080
 Restart=always
 ```

@@ -37,7 +37,7 @@ ensure_env() { [ -f "$1/.env" ] || cp "$1/.env.example" "$1/.env"; }
 secret() { openssl rand -hex 32; }
 
 echo "== gateway"
-cd "$ROOT/ms_01_gateaway"
+cd "$ROOT/ms_01_gateway"
 # lcobucci/jwt does not yet declare support for PHP 8.6.
 pun install --ignore-platform-req=php
 ensure_env .
@@ -71,20 +71,20 @@ ensure_env .
 for key in OWNER_TOKEN WAREHOUSE_MANAGER_TOKEN EVENT_CONSUMER_TOKEN; do env_default .env $key "$(secret)"; done
 pun composer run setup-db ${FRESH:+-- "$FRESH"}
 
-echo "== ms_07_supplyer"
-cd "$ROOT/ms_07_supplyer"
+echo "== ms_07_supplier"
+cd "$ROOT/ms_07_supplier"
 ensure_env .
 for key in OWNER_TOKEN SUPPLIER_ADMIN_TOKEN WAREHOUSE_MANAGER_TOKEN EVENT_CONSUMER_TOKEN; do env_default .env $key "$(secret)"; done
 env_default .env SUPPLIER_ADMIN_ID 30000000-0000-4000-8000-000000000001
 pun composer run setup-db ${FRESH:+-- "$FRESH"}
 
 echo "== gateway: tokens for the web UI"
-cd "$ROOT/ms_01_gateaway"
+cd "$ROOT/ms_01_gateway"
 env_set .env WAREHOUSE_OWNER_TOKEN "$(env_get ../ms_06_warehouse/.env OWNER_TOKEN)"
 env_set .env WAREHOUSE_MANAGER_TOKEN "$(env_get ../ms_06_warehouse/.env WAREHOUSE_MANAGER_TOKEN)"
-env_set .env SUPPLIER_OWNER_TOKEN "$(env_get ../ms_07_supplyer/.env OWNER_TOKEN)"
-env_set .env SUPPLIER_ADMIN_TOKEN "$(env_get ../ms_07_supplyer/.env SUPPLIER_ADMIN_TOKEN)"
-env_set .env SUPPLIER_WAREHOUSE_TOKEN "$(env_get ../ms_07_supplyer/.env WAREHOUSE_MANAGER_TOKEN)"
+env_set .env SUPPLIER_OWNER_TOKEN "$(env_get ../ms_07_supplier/.env OWNER_TOKEN)"
+env_set .env SUPPLIER_ADMIN_TOKEN "$(env_get ../ms_07_supplier/.env SUPPLIER_ADMIN_TOKEN)"
+env_set .env SUPPLIER_WAREHOUSE_TOKEN "$(env_get ../ms_07_supplier/.env WAREHOUSE_MANAGER_TOKEN)"
 
 echo
 echo "Done. Start everything with scripts/dev.sh"

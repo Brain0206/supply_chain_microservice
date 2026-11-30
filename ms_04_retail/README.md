@@ -7,7 +7,7 @@ Service **Retail** untuk tugas microservices rantai pasok. Bagian ini mencakup t
 - **Permintaan restock**: buat permintaan restock ke gudang, alur status (REQUESTED → APPROVED → SHIPPED → RECEIVED/CANCELLED), konfirmasi penerimaan menambah stok.
 - **Dashboard**: ringkasan omzet/transaksi/laba-rugi (HPP/COGS), penjualan harian, analisis barang terjual, perbandingan antar retail, peringatan stok menipis.
 
-> Microservice API tanpa antarmuka sendiri; layarnya ada di Gateway (`ms_01_gateaway`).
+> Microservice API tanpa antarmuka sendiri; layarnya ada di Gateway (`ms_01_gateway`).
 
 ## Stack
 - Bun, Express

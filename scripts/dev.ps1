@@ -20,13 +20,13 @@ function Start-Service([string]$Name, [string]$Directory, [string]$Command, [str
 }
 
 try {
-    $Processes += Start-Service 'gateway' 'ms_01_gateaway' $PhpTool (Get-RunArgs 'serve')
+    $Processes += Start-Service 'gateway' 'ms_01_gateway' $PhpTool (Get-RunArgs 'serve')
     $Processes += Start-Service 'commodity' 'ms_02_commodity' 'bun' @('server.js')
     $Processes += Start-Service 'payment' 'ms_03_payment' 'bun' @('server.js')
     $Processes += Start-Service 'retail' 'ms_04_retail' 'bun' @('src/server.js')
     $Processes += Start-Service 'distribution' 'ms_05_distribution' 'uv' @('run', 'app.py')
     $Processes += Start-Service 'warehouse' 'ms_06_warehouse' $PhpTool (Get-RunArgs 'serve')
-    $Processes += Start-Service 'supplier' 'ms_07_supplyer' $PhpTool (Get-RunArgs 'serve')
+    $Processes += Start-Service 'supplier' 'ms_07_supplier' $PhpTool (Get-RunArgs 'serve')
 
     Write-Host 'Web UI and API gateway  http://127.0.0.1:8000'
     Write-Host ''
