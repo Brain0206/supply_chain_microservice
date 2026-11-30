@@ -94,16 +94,16 @@ Di Windows tanpa Pun, ganti `pun composer run` dengan `composer run`. Pun tidak 
 
 ### Akun demo
 
-| Username | Peran | Menu yang tampil |
-|---|---|---|
-| `owner` | OWNER | semua service |
-| `cashier` | CASHIER | Komoditas, Pembayaran, Retail (kasir) |
-| `retail_manager` | RETAIL_MANAGER | Komoditas, Pembayaran, Retail, Distribusi |
-| `warehouse_manager` | WAREHOUSE_MANAGER | Komoditas, Retail (restock), Distribusi, Gudang, Supplier |
-| `supplier_admin` | SUPPLIER_ADMIN | Supplier |
-| `courier` | COURIER | Distribusi |
+| Peran | Username | Password bawaan | Menu yang tampil |
+|---|---|---|---|
+| OWNER | `owner` | `ChangeMe-123!` | semua service |
+| CASHIER | `cashier` | `Demo-123!` | Komoditas, Pembayaran, Retail (kasir) |
+| RETAIL_MANAGER | `retail_manager` | `Demo-123!` | Komoditas, Pembayaran, Retail, Distribusi |
+| WAREHOUSE_MANAGER | `warehouse_manager` | `Demo-123!` | Komoditas, Retail (restock), Distribusi, Gudang, Supplier |
+| SUPPLIER_ADMIN | `supplier_admin` | `Demo-123!` | Supplier |
+| COURIER | `courier` | `Demo-123!` | Distribusi |
 
-Password `owner` diambil dari `OWNER_PASSWORD` (bawaan `.env.example`: `ChangeMe-123!`). Password akun lain dari `DEMO_PASSWORD` (bawaan: `Demo-123!`). Akun demo tidak dibuat bila `APP_ENV=production`. Ganti semua password di luar pengujian lokal.
+Password bawaan berasal dari `ms_01_gateway/.env.example`: `OWNER_PASSWORD` untuk `owner` dan `DEMO_PASSWORD` untuk akun lain. Bila nilai itu diubah di `.env` sebelum seeding, pakai nilai yang baru. Seeder tidak menimpa password akun yang sudah ada. Akun demo (selain `owner`) tidak dibuat bila `APP_ENV=production`. Password ini hanya untuk pengujian lokal; ganti semuanya di luar itu.
 
 ### Pengujian dan pemeriksaan kode
 
