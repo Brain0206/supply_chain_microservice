@@ -3,17 +3,102 @@ const commodityService = require("../services/commodityService");
 const messages = require("../utils/messages");
 const validators = require("../utils/validators");
 
-// Menampilkan semua barang
+
+ // Menampilkan semua barang, pagination, dan pencarian IDs
 async function getAll(req, res) {
     try {
-        const data = await commodityService.getAllCommodities({
-            q: req.query.q,
-            category_id: req.query.category_id
+        const { q, category_id, ids, page, limit } = req.query;
+
+        // ==========================================
+        // MODE MENGAMBIL BARANG BERDASARKAN IDS
+        // ==========================================
+        if (ids !== undefined) {
+            const idList = ids
+                .split(",")
+                .map(id => id.trim())
+                .filter(id => id !== "");
+
+            // IDs tidak boleh kosong
+            if (idList.length === 0) {
+                return res.status(400).json({
+                    message: "Parameter ids tidak boleh kosong."
+                });
+            }
+
+            // Maksimal 100 ID dalam satu request
+            if (idList.length > 100) {
+                return res.status(400).json({
+                    message: "Maksimal 100 ID barang dalam satu request."
+                });
+            }
+
+            // Validasi setiap UUID
+            for (const id of idList) {
+                const idError = validators.validateId(id);
+
+                if (idError) {
+                    return res.status(400).json({
+                        message: `ID barang tidak valid: ${id}`
+                    });
+                }
+            }
+
+            // Hilangkan ID duplikat
+            const uniqueIds = [...new Set(idList)];
+
+            const data = await commodityService.getCommoditiesByIds(
+                uniqueIds
+            );
+
+            return res.status(200).json({
+                message: "Data barang berhasil diambil.",
+                data
+            });
+        }
+
+        // ==========================================
+        // MODE PAGINATION
+        // ==========================================
+
+        // Default halaman 1
+        const currentPage = page === undefined ? 1 : Number(page);
+
+        // Default 10 data per halaman
+        const perPage = limit === undefined ? 10 : Number(limit);
+
+        // Validasi halaman
+        if (
+            !Number.isInteger(currentPage) ||
+            currentPage < 1
+        ) {
+            return res.status(400).json({
+                message: "Parameter page harus berupa bilangan bulat minimal 1."
+            });
+        }
+
+        // Validasi limit
+        if (
+            !Number.isInteger(perPage) ||
+            perPage < 1 ||
+            perPage > 100
+        ) {
+            return res.status(400).json({
+                message: "Parameter limit harus antara 1 sampai 100."
+            });
+        }
+
+        // Ambil data dengan pagination
+        const result = await commodityService.getAllCommodities({
+            q,
+            category_id,
+            page: currentPage,
+            limit: perPage
         });
 
         return res.status(200).json({
             message: "Data barang berhasil diambil.",
-            data
+            data: result.data,
+            pagination: result.pagination
         });
 
     } catch (error) {
@@ -24,6 +109,7 @@ async function getAll(req, res) {
         });
     }
 }
+
 
 // Menampilkan barang berdasarkan ID
 async function getById(req, res) {
