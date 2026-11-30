@@ -1,10 +1,10 @@
 const express = require('express');
 const retailService = require('../services/retailService');
+const commodityService = require('../services/commodityService');
 const saleService = require('../services/saleService');
 const restockService = require('../services/restockService');
 const dashboardService = require('../services/dashboardService');
 const { listStocks, upsertStock } = require('../services/stockService');
-const pool = require('../config/db');
 
 const router = express.Router();
 
@@ -55,8 +55,16 @@ router.delete('/retails/:id', asyncHandler(async (req, res) => {
 
 // Commodities (master barang lokal retail service untuk demo/POS)
 router.get('/commodities', asyncHandler(async (req, res) => {
-  const [rows] = await pool.query('SELECT * FROM commodities ORDER BY name');
-  res.json({ data: rows });
+  res.json({ data: await commodityService.listCommodities() });
+}));
+router.post('/commodities', asyncHandler(async (req, res) => {
+  const data = await commodityService.createCommodity(req.body || {});
+  res.status(201).json({ message: 'Produk berhasil ditambahkan', data });
+}));
+router.put('/commodities/:id', asyncHandler(async (req, res) => {
+  const data = await commodityService.updateCommodity(req.params.id, req.body || {});
+  if (!data) return res.status(404).json({ message: 'Produk tidak ditemukan' });
+  res.json({ message: 'Produk berhasil diperbarui', data });
 }));
 
 // Stocks

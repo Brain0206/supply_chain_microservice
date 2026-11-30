@@ -46,6 +46,7 @@ function renderNav(active) {
     { href: 'kasir.html', label: 'Kasir (POS)', key: 'kasir', roles: ['OWNER','RETAIL_MANAGER','CASHIER'] },
     { href: 'stok.html', label: 'Stok Retail', key: 'stok', roles: ['OWNER','RETAIL_MANAGER','CASHIER'] },
     { href: 'restock.html', label: 'Permintaan Restock', key: 'restock', roles: ['OWNER','RETAIL_MANAGER'] },
+    { href: 'produk.html', label: 'Kelola Produk', key: 'produk', roles: ['OWNER'] },
   ];
   const nav = document.getElementById('app-nav');
   if (!nav) return;
