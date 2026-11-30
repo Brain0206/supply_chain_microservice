@@ -21,8 +21,11 @@ function validateUUIDParam(req, res, next) {
 // VALIDASI QUERY BARANG
 // ==========================================
 function validateCommodityQuery(req, res, next) {
-    const { q, category_id } = req.query;
+    const { q, category_id, page, limit, ids } = req.query;
 
+    // ==========================================
+    // VALIDASI SEARCH
+    // ==========================================
     if (q !== undefined) {
         if (
             typeof q !== "string" ||
@@ -37,13 +40,114 @@ function validateCommodityQuery(req, res, next) {
         req.query.q = q.trim();
     }
 
-    if (
-        category_id !== undefined &&
-        !UUID_REGEX.test(category_id)
-    ) {
-        return res.status(400).json({
-            message: "Category ID harus berupa UUID yang valid"
-        });
+    // ==========================================
+    // VALIDASI CATEGORY ID
+    // ==========================================
+    if (category_id !== undefined) {
+        if (
+            typeof category_id !== "string" ||
+            !UUID_REGEX.test(category_id)
+        ) {
+            return res.status(400).json({
+                message: "Category ID harus berupa UUID yang valid"
+            });
+        }
+    }
+
+    // ==========================================
+    // VALIDASI PAGE
+    // ==========================================
+    if (page !== undefined) {
+        if (
+            typeof page !== "string" ||
+            !/^[1-9]\d*$/.test(page)
+        ) {
+            return res.status(400).json({
+                message: "Parameter page harus berupa bilangan bulat minimal 1"
+            });
+        }
+
+        const pageNumber = Number(page);
+
+        if (!Number.isSafeInteger(pageNumber)) {
+            return res.status(400).json({
+                message: "Parameter page terlalu besar"
+            });
+        }
+    }
+
+    // ==========================================
+    // VALIDASI LIMIT
+    // ==========================================
+    if (limit !== undefined) {
+        if (
+            typeof limit !== "string" ||
+            !/^[1-9]\d*$/.test(limit)
+        ) {
+            return res.status(400).json({
+                message: "Parameter limit harus berupa bilangan bulat minimal 1"
+            });
+        }
+
+        const limitNumber = Number(limit);
+
+        if (
+            !Number.isSafeInteger(limitNumber) ||
+            limitNumber > 100
+        ) {
+            return res.status(400).json({
+                message: "Parameter limit maksimal 100"
+            });
+        }
+    }
+
+    // ==========================================
+    // VALIDASI IDS
+    // ==========================================
+    if (ids !== undefined) {
+        if (
+            typeof ids !== "string" ||
+            ids.trim().length === 0
+        ) {
+            return res.status(400).json({
+                message: "Parameter ids tidak boleh kosong"
+            });
+        }
+
+        const idList = ids
+            .split(",")
+            .map(id => id.trim());
+
+        // Periksa ID kosong
+        if (idList.some(id => id === "")) {
+            return res.status(400).json({
+                message: "Daftar IDs mengandung ID kosong atau format tidak valid"
+            });
+        }
+
+        // Maksimal 100 ID
+        if (idList.length > 100) {
+            return res.status(400).json({
+                message: "Maksimal 100 ID barang dalam satu request"
+            });
+        }
+
+        // Validasi UUID setiap ID
+        const invalidId = idList.find(
+            id => !UUID_REGEX.test(id)
+        );
+
+        if (invalidId) {
+            return res.status(400).json({
+                message: "Terdapat ID barang yang bukan UUID valid"
+            });
+        }
+
+        // Hilangkan ID duplikat
+        const uniqueIds = [...new Set(idList)];
+
+        // Simpan IDs yang sudah dibersihkan
+        req.query.ids = uniqueIds.join(",");
     }
 
     next();
@@ -170,6 +274,9 @@ function validateCategoryBody(req, res, next) {
     next();
 }
 
+// ==========================================
+// EXPORT MIDDLEWARE
+// ==========================================
 module.exports = {
     validateUUIDParam,
     validateCommodityQuery,

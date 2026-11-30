@@ -2,13 +2,49 @@
 const db = require("../config/database");
 
 // ==========================================
-// MENGAMBIL SEMUA BARANG AKTIF
+// MENGAMBIL BARANG BERDASARKAN IDS
+// ==========================================
+async function getCommoditiesByIds(ids) {
+    const result = await db.query(
+        `SELECT
+            c.id,
+            c.sku,
+            c.name,
+            c.category_id,
+            c.unit,
+            c.cost_price,
+            c.selling_price,
+            c.image_url,
+            c.is_active,
+            cat.name AS category_name
+        FROM commodities c
+        LEFT JOIN categories cat
+            ON c.category_id = cat.id
+        WHERE c.id = ANY($1::uuid[])
+        AND c.is_active = TRUE
+        ORDER BY c.created_at DESC`,
+        [ids]
+    );
+
+    return result.rows;
+}
+
+// ==========================================
+// MENGAMBIL SEMUA BARANG + PAGINATION
 // ==========================================
 async function getAllCommodities(filters = {}) {
-    const { q, category_id } = filters;
+    const {
+        q,
+        category_id,
+        page = 1,
+        limit = 10
+    } = filters;
 
-    const result = await db.query(`
-        SELECT
+    const offset = (page - 1) * limit;
+
+    // Query mengambil data barang
+    const dataResult = await db.query(
+        `SELECT
             c.id,
             c.sku,
             c.name,
@@ -34,12 +70,53 @@ async function getAllCommodities(filters = {}) {
             OR c.category_id = $2
         )
         ORDER BY c.created_at DESC
-    `, [
-        q || null,
-        category_id || null
-    ]);
+        LIMIT $3
+        OFFSET $4`,
+        [
+            q || null,
+            category_id || null,
+            limit,
+            offset
+        ]
+    );
 
-    return result.rows;
+    // Query menghitung total barang berdasarkan filter
+    const countResult = await db.query(
+        `SELECT COUNT(*) AS total
+        FROM commodities c
+        LEFT JOIN categories cat
+            ON c.category_id = cat.id
+        WHERE c.is_active = TRUE
+        AND (
+            $1::text IS NULL
+            OR c.name ILIKE '%' || $1 || '%'
+            OR c.sku ILIKE '%' || $1 || '%'
+            OR cat.name ILIKE '%' || $1 || '%'
+        )
+        AND (
+            $2::uuid IS NULL
+            OR c.category_id = $2
+        )`,
+        [
+            q || null,
+            category_id || null
+        ]
+    );
+
+    const totalItems = Number(countResult.rows[0].total);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return {
+        data: dataResult.rows,
+        pagination: {
+            currentPage: page,
+            limit,
+            totalItems,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPreviousPage: page > 1
+        }
+    };
 }
 
 // ==========================================
@@ -196,6 +273,7 @@ async function deactivateCommodity(id) {
 // ==========================================
 module.exports = {
     getAllCommodities,
+    getCommoditiesByIds,
     getCommodityById,
     createCommodity,
     updateCommodity,

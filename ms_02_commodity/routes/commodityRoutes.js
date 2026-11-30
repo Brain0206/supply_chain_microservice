@@ -18,16 +18,16 @@ router.get(
     controller.getAll
 );
 
-// Menambahkan barang
+// Menambahkan barang (OWNER)
 router.post(
     "/",
     validateCommodityBody,
     controller.create
 );
 
-// Riwayat perubahan harga
+// Riwayat perubahan harga (OWNER)
 router.get(
-    "/:id/pricehistories",
+    "/:id/price-histories",
     validateUUIDParam,
     priceHistoryController.getByCommodityId
 );
@@ -39,7 +39,7 @@ router.get(
     controller.getById
 );
 
-// Mengubah barang
+// Mengubah barang (OWNER)
 router.put(
     "/:id",
     validateUUIDParam,
@@ -47,7 +47,7 @@ router.put(
     controller.update
 );
 
-// Menonaktifkan barang
+// Menonaktifkan barang (soft delete, OWNER)
 router.delete(
     "/:id",
     validateUUIDParam,

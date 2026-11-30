@@ -127,9 +127,67 @@ function validateCommodity(data) {
     return null;
 }
 
+
+
+
+// Validasi pagination
+function validatePagination(query) {
+    const { page = "1", limit = "10" } = query;
+
+    const pageNumber = Number(page);
+    const limitNumber = Number(limit);
+
+    if (
+        !Number.isInteger(pageNumber) ||
+        pageNumber < 1
+    ) {
+        return "Nomor halaman harus berupa bilangan bulat minimal 1.";
+    }
+
+    if (
+        !Number.isInteger(limitNumber) ||
+        limitNumber < 1 ||
+        limitNumber > 100
+    ) {
+        return "Limit harus berupa bilangan bulat antara 1 sampai 100.";
+    }
+
+    return null;
+}
+
+// Validasi query IDs untuk pengambilan barang massal
+function validateCommodityIds(ids) {
+    if (ids === undefined) {
+        return null;
+    }
+
+    if (typeof ids !== "string" || !ids.trim()) {
+        return "Parameter ids tidak boleh kosong.";
+    }
+
+    const idList = ids.split(",").map(id => id.trim());
+
+    if (idList.length > 100) {
+        return "Maksimal 100 ID barang dalam satu permintaan.";
+    }
+
+    if (idList.some(id => !isValidUUID(id))) {
+        return "Salah satu ID barang memiliki format UUID yang tidak valid.";
+    }
+
+    if (new Set(idList).size !== idList.length) {
+        return "Daftar ID barang tidak boleh berisi ID duplikat.";
+    }
+
+    return null;
+}
+
+
 module.exports = {
     isValidUUID,
     validateId,
     validateCategoryName,
-    validateCommodity
+    validateCommodity,
+    validatePagination,
+    validateCommodityIds
 };
