@@ -11,3 +11,4 @@ PT. PENAMPUNGAN UMMAT
 - Serpasius Dapa Suda 525012013
 - Saniati Dendo 525012003
 - Mario Dendo 525012011
+- Albertus Joi 525012001
