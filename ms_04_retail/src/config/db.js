@@ -3,7 +3,7 @@
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 
-const file = path.resolve(__dirname, '../..', process.env.DB_PATH || 'database/retail.sqlite');
+const file = path.resolve(__dirname, '..', process.env.DB_PATH || 'database/retail.sqlite');
 const db = new DatabaseSync(file);
 db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
 db.function('GREATEST', (a, b) => Math.max(a, b));

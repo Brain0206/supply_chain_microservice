@@ -1,4 +1,4 @@
--- SQLite schema for src/ (npm start). schema.sql belongs to the PostgreSQL variant.
+-- SQLite schema for ms_04_retail (bun run setup-db).
 CREATE TABLE IF NOT EXISTS retails (
   id VARCHAR(36) PRIMARY KEY,
   code VARCHAR(50) NOT NULL UNIQUE,

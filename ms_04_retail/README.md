@@ -11,19 +11,19 @@ Service **Retail** untuk tugas microservices rantai pasok. Bagian ini mencakup t
 
 ## Stack
 - Bun, Express
-- SQLite (`database/retail.sqlite`)
+- SQLite (`src/database/retail.sqlite`)
 
 ## Struktur
-- `database/schema.sqlite.sql`, `database/seed.sqlite.sql` — skema dan data contoh (2 retail, 4 komoditas, stok awal)
+- `src/database/schema.sqlite.sql`, `src/database/seed.sqlite.sql` — skema dan data contoh (2 retail, 4 komoditas, stok awal)
 - `src/config/db.js` — adaptor SQLite
 - `src/services/` — logika bisnis (retail, stock, sales/POS, restock, dashboard)
 - `src/routes/index.js` — definisi REST API `/api/*`
 - `src/server.js` — bootstrap Express
-- `server.js` beserta `controllers/`, `services/`, `database/schema.sql` — varian PostgreSQL lama; tidak dipakai `bun run start`
+- `src/scripts/setup-db.js` — membuat skema dan data contoh
 
 ## Setup & Menjalankan
 ```bash
-cp .env.example .env     # PORT, BIND_HOST, DB_PATH
+cp .env.example .env     # PORT, BIND_HOST, DB_PATH (relatif terhadap src/)
 bun install
 bun run setup-db         # tambah --fresh untuk mengulang dari awal
 bun run start            # http://127.0.0.1:8083/api/health
