@@ -1,18 +1,55 @@
 # ms_07 Supplier (PHP)
 
-Supplier master data, supplier product offers, and the purchase-order lifecycle. A microservice without its own UI (the screens are in the gateway). Requires PHP 8.1+ with `pdo_sqlite`. The outbox relay also requires PHP cURL.
+Supplier master data, supplier product offers, and the purchase-order lifecycle. Requires PHP 8.1+, PDO MySQL, and MySQL 8.0.16+ (for enforced `CHECK` constraints). The outbox relay also requires PHP cURL.
 
 ## Setup
 
-```
-cp .env.example .env          # set DB_PATH, role tokens and SUPPLIER_ADMIN_ID
-pun composer run setup-db     # add "-- --fresh" to recreate the database
-pun composer run serve        # http://127.0.0.1:8086
+1. Import [`database/schema.sql`](database/schema.sql) into MySQL, or run `php bin/setup-database.php`.
+2. If `.env` does not exist, generate it with `php bin/generate-env.php`. The script refuses to overwrite an existing file. Set database credentials, `SUPPLIER_ADMIN_ID` to the supplier UUID, and `EVENT_PUBLISH_URL`. Keep `.env` private and never commit it.
+3. Configure Apache to allow `.htaccess` overrides and enable `mod_rewrite`, or run `php -S 127.0.0.1:8086 index.php` for local development.
+4. Configure the gateway `UPSTREAM_SUPPLIER` URL to point at this service. The gateway forwards trusted `X-Role` and `X-Supplier-Id` headers; set `TRUST_GATEWAY_HEADERS=true` only when this service is reachable exclusively through a trusted gateway/network. Direct requests can use the configured bearer tokens; set `SUPPLIER_ADMIN_ID` to bind the direct supplier-admin token to exactly one supplier.
+
+### Windows scheduled publisher
+
+Run the relay periodically, for example every minute with Windows Task Scheduler:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "bin\publish-outbox.ps1"
 ```
 
-On Windows without Pun, use `copy` instead of `cp` and `composer run` instead of `pun composer run`.
+Configure the task to run from the project directory and enable task history or
+redirect output to a protected log location so failures are visible.
 
-The repository's `scripts/setup.sh` does the first two steps and generates the tokens. Under Apache, allow `.htaccess` overrides and enable `mod_rewrite`.
+All API responses are JSON. Admin users have role `SUPPLIER_ADMIN`; their requests must be scoped with `X-Supplier-Id`. Events use a separate `EVENT_CONSUMER_TOKEN`.
+
+## Production readiness
+
+- Serve the API over HTTPS. If `TRUST_GATEWAY_HEADERS=true`, restrict network
+  access so only the trusted gateway can reach this service; otherwise use the
+  direct bearer-token configuration.
+- Use a dedicated database account with only the permissions the service needs,
+  restrict database network access, and establish backups with a tested restore
+  procedure.
+- Generate long random tokens, keep `.env` out of source control, and rotate
+  credentials when access changes.
+- Schedule the outbox publisher and monitor pending events and `last_error`.
+  Delivery is at-least-once, so the receiving service must deduplicate by event
+  ID.
+
+  ```sql
+  SELECT status, COUNT(*) AS event_count
+  FROM outbox_events
+  GROUP BY status;
+
+  SELECT id, event_type, attempts, available_at, last_error
+  FROM outbox_events
+  WHERE status = 'PENDING'
+  ORDER BY available_at, created_at;
+  ```
+
+- Before enabling end-to-end cancellation, update the Warehouse consumer and
+  migrate existing Warehouse databases to support the `CANCELLED` purchase
+  request status.
 
 ## Endpoints
 
@@ -61,4 +98,14 @@ Set `EVENT_PUBLISH_URL` and run `php bin/publish-outbox.php` periodically. Faile
 
 ## Integration tests
 
-Run `pun composer run test`. The runner creates a temporary SQLite database, then checks price snapshots, duplicate events and requests, legal/illegal PO transitions, cancellation outbox events, and supplier isolation.
+Run `php tests/auth.php` for authentication and authorization checks; it does
+not require a database.
+
+Run `php tests/run.php` with MySQL available and a database user allowed to
+create databases. The runner creates and resets `db_supplier_test` by default,
+or the database named by `TEST_DB_NAME` when it ends in `_test`. It drops the
+test tables before rebuilding them, so use a disposable test database and never
+point `TEST_DB_NAME` at a database containing data you need to keep. The
+integration checks cover price snapshots, duplicate events and requests,
+legal/illegal PO transitions, cancellation outbox events, and supplier
+isolation.

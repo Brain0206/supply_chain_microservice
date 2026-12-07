@@ -14,7 +14,7 @@ entity supplier_products {
   * id : uuid <<PK>>
   --
   supplier_id : uuid <<FK>>
-  commodity_id : uuid
+  commodity_id : varchar(128)
   price : numeric(14,2)
   lead_time_days : int
 }
@@ -23,8 +23,8 @@ entity purchase_orders {
   --
   po_number : varchar <<UK>>
   supplier_id : uuid <<FK>>
-  warehouse_id : uuid
-  purchase_request_id : uuid <<UK>>
+  warehouse_id : uuid (nullable when multiple warehouses)
+  purchase_request_id : varchar(128) <<UK>>
   status : enum
   total : numeric(14,2)
   created_at : timestamp
@@ -33,7 +33,8 @@ entity purchase_order_items {
   * id : uuid <<PK>>
   --
   purchase_order_id : uuid <<FK>>
-  commodity_id : uuid
+  commodity_id : varchar(128)
+  warehouse_id : uuid (nullable)
   quantity : int
   unit_price : numeric(14,2)
 }

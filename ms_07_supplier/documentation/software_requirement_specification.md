@@ -40,6 +40,14 @@ Mengelola **master supplier**, katalog produk & harga pemasok, dan siklus **purc
 4. Mesin status PO + publisher event (outbox).
 5. Pembatasan akses per `supplier_id`.
 6. Uji: transisi ilegal, event ganda, otorisasi lintas supplier.
+7. Siapkan konfigurasi lokal melalui `php bin/generate-env.php`, inisialisasi database melalui `php bin/setup-database.php`, dan jalankan relay berkala melalui `bin/publish-outbox.ps1` pada Windows.
+
+## 8. Implementasi PHP
+- Implementasi API berada di folder ini dan menggunakan PHP 8.1+, PDO MySQL, serta skema [database/schema.sql](../database/schema.sql).
+- Consumer menerima format `po.requested` dari warehouse, termasuk `product_id` dan `warehouse_id` pada setiap item; `product_id` dipetakan menjadi `commodity_id`.
+- `warehouse_id` disimpan pada item agar satu purchase request dapat memuat barang untuk beberapa warehouse. Kolom header `purchase_orders.warehouse_id` terisi jika seluruh item menuju warehouse yang sama.
+- Perubahan status dan event outbox disimpan dalam satu transaksi. Publisher dijalankan terjadwal dengan `php bin/publish-outbox.php`.
+- Gateway meneruskan `X-Role` dan `X-Supplier-Id`; aktifkan `TRUST_GATEWAY_HEADERS` hanya jika service berada di jaringan internal tepercaya. Untuk akses langsung, gunakan bearer token masing-masing peran.
 
 ## Lampiran Gambar Diagram
 
