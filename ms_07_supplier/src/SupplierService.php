@@ -125,7 +125,7 @@ final class SupplierService
         }
 
         $sql = 'SELECT sp.id, sp.supplier_id, s.code AS supplier_code, s.name AS supplier_name,
-                       sp.commodity_id, printf(\'%.2f\', sp.price) AS price, sp.lead_time_days, sp.created_at, sp.updated_at
+                       sp.commodity_id, sp.price, sp.lead_time_days, sp.created_at, sp.updated_at
                 FROM supplier_products sp
                 JOIN suppliers s ON s.id = sp.supplier_id
                 WHERE 1 = 1';
@@ -186,7 +186,7 @@ final class SupplierService
     {
         $statement = $this->db->prepare(
             'SELECT sp.id, sp.supplier_id, s.code AS supplier_code, s.name AS supplier_name,
-                    sp.commodity_id, printf(\'%.2f\', sp.price) AS price, sp.lead_time_days, sp.created_at, sp.updated_at
+                    sp.commodity_id, sp.price, sp.lead_time_days, sp.created_at, sp.updated_at
              FROM supplier_products sp JOIN suppliers s ON s.id = sp.supplier_id
              WHERE sp.id = ?'
         );
@@ -244,7 +244,7 @@ final class SupplierService
 
     public function listPurchaseOrders(array $filters, string $role, ?string $supplierId): array
     {
-        $sql = 'SELECT id, po_number, supplier_id, warehouse_id, purchase_request_id, status, printf(\'%.2f\', total) AS total,
+        $sql = 'SELECT id, po_number, supplier_id, warehouse_id, purchase_request_id, status, total,
                        created_at, updated_at FROM purchase_orders WHERE 1 = 1';
         $values = [];
         if ($role === 'SUPPLIER_ADMIN') {
@@ -285,7 +285,7 @@ final class SupplierService
             $this->assertSupplierOwnership($role, $supplierId, $order['supplier_id']);
         }
         $items = $this->db->prepare(
-            'SELECT id, commodity_id, warehouse_id, quantity, printf(\'%.2f\', unit_price) AS unit_price
+            'SELECT id, commodity_id, warehouse_id, quantity, unit_price
              FROM purchase_order_items WHERE purchase_order_id = ? ORDER BY commodity_id, id'
         );
         $items->execute([$id]);
@@ -308,9 +308,9 @@ final class SupplierService
         $this->db->beginTransaction();
         try {
             $statement = $this->db->prepare(
-                'SELECT id, po_number, supplier_id, warehouse_id, purchase_request_id, status, printf(\'%.2f\', total) AS total,
+                'SELECT id, po_number, supplier_id, warehouse_id, purchase_request_id, status, total,
                         created_at, updated_at
-                 FROM purchase_orders WHERE id = ?'
+                 FROM purchase_orders WHERE id = ? FOR UPDATE'
             );
             $statement->execute([$id]);
             $order = $statement->fetch();
@@ -488,7 +488,7 @@ final class SupplierService
         $insertItems->execute($itemParameters);
 
         $totalQuery = $this->db->prepare(
-            'SELECT printf(\'%.2f\', COALESCE(SUM(quantity * unit_price), 0))
+            'SELECT COALESCE(SUM(quantity * unit_price), 0)
              FROM purchase_order_items WHERE purchase_order_id = ?'
         );
         $totalQuery->execute([$orderId]);
@@ -507,7 +507,7 @@ final class SupplierService
     private function eventPayload(array $order): array
     {
         $items = $this->db->prepare(
-            'SELECT commodity_id, warehouse_id, quantity, printf(\'%.2f\', unit_price) AS unit_price
+            'SELECT commodity_id, warehouse_id, quantity, unit_price
              FROM purchase_order_items WHERE purchase_order_id = ? ORDER BY commodity_id, id'
         );
         $items->execute([$order['id']]);
@@ -525,7 +525,7 @@ final class SupplierService
     private function findPurchaseOrder(string $id): array
     {
         $statement = $this->db->prepare(
-            'SELECT id, po_number, supplier_id, warehouse_id, purchase_request_id, status, printf(\'%.2f\', total) AS total,
+            'SELECT id, po_number, supplier_id, warehouse_id, purchase_request_id, status, total,
                     created_at, updated_at
              FROM purchase_orders WHERE id = ?'
         );
@@ -663,12 +663,14 @@ final class SupplierService
 
     private function isDuplicateKey(PDOException $exception): bool
     {
-        return str_contains($exception->getMessage(), 'UNIQUE constraint failed');
+        return ($exception->errorInfo[0] ?? null) === '23000'
+            && (int) ($exception->errorInfo[1] ?? 0) === 1062;
     }
 
     private function isForeignKeyViolation(PDOException $exception): bool
     {
-        return str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed');
+        return ($exception->errorInfo[0] ?? null) === '23000'
+            && (int) ($exception->errorInfo[1] ?? 0) === 1451;
     }
 
     private function uuid(): string

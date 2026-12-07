@@ -32,11 +32,47 @@ function expectApiStatus(callable $operation, int $status, string $message): voi
 }
 
 Config::load(__DIR__ . '/../.env');
-$testDatabase = tempnam(sys_get_temp_dir(), 'supplier_test_');
-putenv('DB_PATH=' . $testDatabase);
-register_shutdown_function(static fn () => @unlink($testDatabase));
+$testDatabase = getenv('TEST_DB_NAME') ?: 'db_supplier_test';
+if (preg_match('/^[A-Za-z0-9_]+_test$/i', $testDatabase) !== 1) {
+    throw new RuntimeException('TEST_DB_NAME must end with _test');
+}
+
+$host = getenv('DB_HOST') ?: '127.0.0.1';
+$port = getenv('DB_PORT') ?: '3306';
+$charset = getenv('DB_CHARSET') ?: 'utf8mb4';
+$user = getenv('DB_USER') ?: 'root';
+$password = getenv('DB_PASSWORD') ?: '';
+$server = new PDO(
+    "mysql:host={$host};port={$port};charset={$charset}",
+    $user,
+    $password,
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+);
+$server->exec(
+    "CREATE DATABASE IF NOT EXISTS `{$testDatabase}`
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+);
+putenv('DB_NAME=' . $testDatabase);
 $db = Database::connection();
-$db->exec((string) file_get_contents(__DIR__ . '/../database/schema.sql'));
+
+foreach (['outbox_events', 'processed_events', 'purchase_order_items', 'purchase_orders', 'supplier_products', 'suppliers'] as $table) {
+    $db->exec("DROP TABLE IF EXISTS {$table}");
+}
+$schema = file_get_contents(__DIR__ . '/../database/schema.sql');
+if ($schema === false) {
+    throw new RuntimeException('Unable to read supplier schema');
+}
+$schema = preg_replace(
+    '/\ACREATE DATABASE IF NOT EXISTS db_supplier\s+CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\s*USE db_supplier;\s*/',
+    '',
+    $schema
+);
+if ($schema === null) {
+    throw new RuntimeException('Unable to prepare supplier test schema');
+}
+foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
+    $db->exec($statement);
+}
 
 $service = new SupplierService($db);
 $supplierA = '11111111-1111-4111-8111-111111111111';
