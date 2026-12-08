@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-title Aplikasi Toko Mawar Beracun
+title Aplikasi Retail Ms-04
 echo ======================================
 echo  Menyiapkan Aplikasi Ms-04 Retail
 echo ======================================
@@ -11,13 +11,12 @@ echo.
 where bun >nul 2>nul
 if errorlevel 1 (
   echo ERROR: Bun belum terpasang atau belum dikenali.
-  echo Instal Bun dari https://bun.sh, lalu jalankan file ini lagi.
   pause
   exit /b 1
 )
 
 if not exist node_modules (
-  echo Menginstal dependency...
+  echo Menginstal dependency dengan Bun...
   call bun install
   if errorlevel 1 (
     echo ERROR: Dependency gagal diinstal.
@@ -26,17 +25,11 @@ if not exist node_modules (
   )
 )
 
-call bun run setup-db
-if errorlevel 1 (
-  echo ERROR: Setup database gagal.
-  pause
-  exit /b 1
-)
-
-echo.
-echo Memulai server aplikasi...
+echo Database SQLite dibuat otomatis di database\retail.sqlite.
+echo Memulai service Retail pada http://localhost:8083.
 echo.
 
+start "" "http://localhost:8083"
 call bun run start
 
 if errorlevel 1 (
