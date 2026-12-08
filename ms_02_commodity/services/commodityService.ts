@@ -2,49 +2,13 @@
 const db = require("../config/database");
 
 // ==========================================
-// MENGAMBIL BARANG BERDASARKAN IDS
+// MENGAMBIL SEMUA BARANG AKTIF
 // ==========================================
-async function getCommoditiesByIds(ids) {
-    const result = await db.query(
-        `SELECT
-            c.id,
-            c.sku,
-            c.name,
-            c.category_id,
-            c.unit,
-            c.cost_price,
-            c.selling_price,
-            c.image_url,
-            c.is_active,
-            cat.name AS category_name
-        FROM commodities c
-        LEFT JOIN categories cat
-            ON c.category_id = cat.id
-        WHERE c.id IN (SELECT value FROM json_each($1))
-        AND c.is_active = TRUE
-        ORDER BY c.created_at DESC`,
-        [ids]
-    );
+async function getAllCommodities(filters: { q?: string; category_id?: string } = {}) {
+    const { q, category_id } = filters;
 
-    return result.rows;
-}
-
-// ==========================================
-// MENGAMBIL SEMUA BARANG + PAGINATION
-// ==========================================
-async function getAllCommodities(filters = {}) {
-    const {
-        q,
-        category_id,
-        page = 1,
-        limit = 10
-    } = filters;
-
-    const offset = (page - 1) * limit;
-
-    // Query mengambil data barang
-    const dataResult = await db.query(
-        `SELECT
+    const result = await db.query(`
+        SELECT
             c.id,
             c.sku,
             c.name,
@@ -60,63 +24,22 @@ async function getAllCommodities(filters = {}) {
             ON c.category_id = cat.id
         WHERE c.is_active = TRUE
         AND (
-            $1 IS NULL
-            OR c.name LIKE '%' || $1 || '%'
-            OR c.sku LIKE '%' || $1 || '%'
-            OR cat.name LIKE '%' || $1 || '%'
+            $1::text IS NULL
+            OR c.name ILIKE '%' || $1 || '%'
+            OR c.sku ILIKE '%' || $1 || '%'
+            OR cat.name ILIKE '%' || $1 || '%'
         )
         AND (
-            $2 IS NULL
+            $2::uuid IS NULL
             OR c.category_id = $2
         )
         ORDER BY c.created_at DESC
-        LIMIT $3
-        OFFSET $4`,
-        [
-            q || null,
-            category_id || null,
-            limit,
-            offset
-        ]
-    );
+    `, [
+        q || null,
+        category_id || null
+    ]);
 
-    // Query menghitung total barang berdasarkan filter
-    const countResult = await db.query(
-        `SELECT COUNT(*) AS total
-        FROM commodities c
-        LEFT JOIN categories cat
-            ON c.category_id = cat.id
-        WHERE c.is_active = TRUE
-        AND (
-            $1 IS NULL
-            OR c.name LIKE '%' || $1 || '%'
-            OR c.sku LIKE '%' || $1 || '%'
-            OR cat.name LIKE '%' || $1 || '%'
-        )
-        AND (
-            $2 IS NULL
-            OR c.category_id = $2
-        )`,
-        [
-            q || null,
-            category_id || null
-        ]
-    );
-
-    const totalItems = Number(countResult.rows[0].total);
-    const totalPages = Math.ceil(totalItems / limit);
-
-    return {
-        data: dataResult.rows,
-        pagination: {
-            currentPage: page,
-            limit,
-            totalItems,
-            totalPages,
-            hasNextPage: page < totalPages,
-            hasPreviousPage: page > 1
-        }
-    };
+    return result.rows;
 }
 
 // ==========================================
@@ -197,7 +120,7 @@ async function updateCommodity(id, data, user) {
                 cost_price = $5,
                 selling_price = $6,
                 image_url = $7,
-                updated_at = NOW()
+                updated_at = CURRENT_TIMESTAMP
              WHERE id = $8
              AND is_active = TRUE
              RETURNING *`,
@@ -226,7 +149,7 @@ async function updateCommodity(id, data, user) {
                     changed_by_name,
                     effective_at
                 )
-                VALUES ($1, $2, $3, $4, $5, NOW())`,
+                VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)`,
                 [
                     id,
                     data.cost_price,
@@ -258,7 +181,7 @@ async function deactivateCommodity(id) {
         `UPDATE commodities
          SET
             is_active = FALSE,
-            updated_at = NOW()
+            updated_at = CURRENT_TIMESTAMP
          WHERE id = $1
          AND is_active = TRUE
          RETURNING *`,
@@ -273,9 +196,10 @@ async function deactivateCommodity(id) {
 // ==========================================
 module.exports = {
     getAllCommodities,
-    getCommoditiesByIds,
     getCommodityById,
     createCommodity,
     updateCommodity,
     deactivateCommodity
 };
+
+export {};

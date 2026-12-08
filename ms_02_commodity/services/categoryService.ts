@@ -63,3 +63,5 @@ module.exports = {
     updateCategory,
     deleteCategory
 };
+
+export {};

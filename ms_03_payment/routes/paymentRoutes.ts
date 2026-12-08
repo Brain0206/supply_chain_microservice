@@ -16,3 +16,5 @@ router.get("/:id", controller.getById);
 router.post("/:id/cash", controller.payCash);
 
 module.exports = router;
+
+export {};
