@@ -28,7 +28,7 @@ start() { # name directory command...
 start gateway ms_01_gateway env PHP_CLI_SERVER_WORKERS=4 pun composer run serve
 start commodity ms_02_commodity bun server.js
 start payment ms_03_payment bun server.js
-start retail ms_04_retail bun src/server.js
+start retail ms_04_retail bun src/server.ts
 start distribution ms_05_distribution uv run app.py
 start warehouse ms_06_warehouse pun composer run serve
 start supplier ms_07_supplier pun composer run serve

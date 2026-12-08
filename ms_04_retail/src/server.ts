@@ -1,5 +1,4 @@
-import express, { ErrorRequestHandler } from 'express';
-import path from 'path';
+import express, { type ErrorRequestHandler } from 'express';
 import apiRoutes from './routes';
 
 const app = express();
@@ -7,8 +6,13 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static frontend
-app.use(express.static(path.join(__dirname, '../public')));
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'ms-04-retail',
+    message: 'Retail Microservice berjalan (API only; UI ada di Gateway)'
+  });
+});
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, service: 'ms-04-retail', time: new Date().toISOString() });
@@ -16,13 +20,13 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api', apiRoutes);
 
-// Friendly root
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/login.html'));
-});
-
 // Central error handler
-const errorHandler: ErrorRequestHandler = (err: Error & { status?: number; details?: unknown }, req, res, next) => {
+const errorHandler: ErrorRequestHandler = (
+  err: Error & { status?: number; details?: unknown },
+  req,
+  res,
+  next
+) => {
   const status = err.status || 500;
   if (status >= 500) {
     console.error(err);
@@ -37,5 +41,5 @@ app.use(errorHandler);
 const PORT = Number(process.env.PORT || 8083);
 const BIND_HOST = process.env.BIND_HOST || '127.0.0.1';
 app.listen(PORT, BIND_HOST, () => {
-  console.log(`✅ ms-04-retail berjalan di http://localhost:${PORT}`);
+  console.log(`✅ ms-04-retail berjalan di http://${BIND_HOST}:${PORT}`);
 });

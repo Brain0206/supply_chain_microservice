@@ -11,12 +11,13 @@ echo.
 where bun >nul 2>nul
 if errorlevel 1 (
   echo ERROR: Bun belum terpasang atau belum dikenali.
+  echo Instal Bun dari https://bun.sh, lalu jalankan file ini lagi.
   pause
   exit /b 1
 )
 
 if not exist node_modules (
-  echo Menginstal dependency dengan Bun...
+  echo Menginstal dependency...
   call bun install
   if errorlevel 1 (
     echo ERROR: Dependency gagal diinstal.
@@ -25,11 +26,17 @@ if not exist node_modules (
   )
 )
 
-echo Database SQLite dibuat otomatis di database\retail.sqlite.
-echo Memulai service Retail pada http://localhost:8083.
+call bun run setup-db
+if errorlevel 1 (
+  echo ERROR: Setup database gagal.
+  pause
+  exit /b 1
+)
+
+echo.
+echo Memulai server API ms-04-retail pada http://127.0.0.1:8083...
 echo.
 
-start "" "http://localhost:8083"
 call bun run start
 
 if errorlevel 1 (
